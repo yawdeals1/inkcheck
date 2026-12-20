@@ -15,13 +15,13 @@ const PAGE = "/dashboard/settings/members";
  * /reset-password?verified=1, where the invitee chooses one. For an address that already has an account it sends
  * nothing, so a reset link goes out instead.
  */
-async function sendInviteEmail(email: string, existing: boolean): Promise<boolean> {
+async function sendInviteEmail(email: string): Promise<boolean> {
+  // Exactly one of the two sends: signup (no confirmed account yet) or request-reset (confirmed account).
   try {
-    const res = await deployAuthFetch(existing ? "/email-password/request-reset" : "/email-password/signup", {
-      method: "POST",
-      body: JSON.stringify({ email }),
-    });
-    return res.ok;
+    const body = JSON.stringify({ email });
+    const signup = await deployAuthFetch("/email-password/signup", { method: "POST", body });
+    const reset = await deployAuthFetch("/email-password/request-reset", { method: "POST", body });
+    return signup.ok && reset.ok;
   } catch {
     return false;
   }
@@ -40,7 +40,7 @@ export async function inviteMember(_prev: MemberState, fd: FormData): Promise<Me
       await studioInsert("inkcheck_access", { email, role: "user", invited_by: admin.email, invited_at: now });
     }
     forgetAccess(email);
-    const sent = await sendInviteEmail(email, Boolean(existing?.joined_at));
+    const sent = await sendInviteEmail(email);
     revalidatePath(PAGE);
     return sent
       ? { notice: `Invited ${email}. They'll get an email to choose a password.` }
@@ -79,5 +79,5 @@ export async function resendInvite(fd: FormData): Promise<void> {
   await requireAdmin();
   const r = await row(String(fd.get("id") ?? ""));
   if (!r || r.revoked_at) return;
-  await sendInviteEmail(r.email, Boolean(r.joined_at));
+  await sendInviteEmail(r.email);
 }

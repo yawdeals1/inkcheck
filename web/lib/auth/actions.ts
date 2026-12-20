@@ -91,11 +91,11 @@ export async function activateInvite(_prev: FormState, fd: FormData): Promise<Fo
   if (access === undefined) return { error: "Could not check the invite list right now. Please try again." };
   if (!access || access.revoked_at) return done;
   try {
-    // Already has an account: send a password reset instead (signup answers ok and sends nothing then).
-    await deployAuthFetch("/email-password/signup", { method: "POST", body: JSON.stringify({ email }), clientIp: await clientIp() });
-    if (access.joined_at) {
-      await deployAuthFetch("/email-password/request-reset", { method: "POST", body: JSON.stringify({ email }), clientIp: await clientIp() });
-    }
+    // Exactly one of these sends an email: signup for an address with no confirmed account yet (a confirmation
+    // link that leads to choosing a password), request-reset for one that already has a confirmed account.
+    const ip = await clientIp();
+    await deployAuthFetch("/email-password/signup", { method: "POST", body: JSON.stringify({ email }), clientIp: ip });
+    await deployAuthFetch("/email-password/request-reset", { method: "POST", body: JSON.stringify({ email }), clientIp: ip });
   } catch {
     return { error: "Could not reach the sign-in service. Please try again." };
   }

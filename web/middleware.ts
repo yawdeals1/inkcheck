@@ -22,6 +22,14 @@ export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const token = req.cookies.get(SESSION_COOKIE)?.value;
 
+  // Deploro's confirmation and reset links land on the Site URL itself (https://<app>/?reset_token=...&verified=1),
+  // not on /reset-password. Send them there with the query intact, before the sign-in gate drops the token.
+  if (req.nextUrl.searchParams.has("reset_token") && pathname !== "/reset-password") {
+    const url = req.nextUrl.clone();
+    url.pathname = "/reset-password";
+    return NextResponse.redirect(url);
+  }
+
   if (PUBLIC_PAGES.has(pathname)) {
     // A signed-in person who opens /login goes to the app instead.
     if (pathname === "/login" && token && (await checkSession(token)).status === "valid") {
