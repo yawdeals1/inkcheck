@@ -25,9 +25,9 @@ export const HOME_FAQ: FaqItem[] = [
     q: "How accurate is Inkcheck?",
     a: (
       <>
-        On our benchmark of 11,315 texts (5,442 human, 5,873 AI from 20 models) the detector reaches an AUROC of 0.958. A high-confidence AI
-        verdict fired on 0.9% of the human texts and caught 78.8% of the AI texts, on our benchmark, not held out: the thresholds were set on the same texts. Rewritten or paraphrased AI text is much harder: only
-        about one in three is caught at that threshold. All numbers are on the{" "}
+        In our December 2026 test on 1,625 texts (962 human, 663 AI), 1.1% of the human texts got a high-confidence AI score, and 10.9% were
+        labelled AI at any confidence. The detector labelled 86% of unedited AI texts as AI, and 58% of AI texts that went through a humanizer.
+        Learner English is flagged more often than other human text. Results for Vanguard, one of our two detectors, are on the{" "}
         <Link href="/research" className="text-ink underline underline-offset-2">
           research page
         </Link>

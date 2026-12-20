@@ -9,6 +9,7 @@ RUN pip install "torch==2.15.0" "transformers==5.27.1" "safetensors==0.8.0" "hug
     "ddgs==9.16.1" "trafilatura==2.4.0" "rapidfuzz==3.14.7" "textstat==0.7.13" "uvicorn==0.56.0"
 # Bake the model into the image (no download at start).
 RUN python -c "from transformers import AutoTokenizer, AutoModelForSequenceClassification as M; r='ShantanuT01/vanguard-ai-text-detector'; AutoTokenizer.from_pretrained(r, cache_dir='/app/models'); M.from_pretrained(r, cache_dir='/app/models')"
+RUN python -c "from huggingface_hub import snapshot_download as d; d('wasitaigeneratedcom/tropa-mini-ai-text-detector', cache_dir='/app/models', allow_patterns=['*.json', '*.safetensors', 'NOTICE'])"
 COPY . .
 RUN mkdir -p models
 ENV HF_HUB_OFFLINE=1

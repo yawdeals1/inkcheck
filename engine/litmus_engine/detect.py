@@ -9,14 +9,16 @@ Pipeline:
 4. Document classes: calibrated P(AI) from data/calibration.json, P(mixed) from a logistic model on sentence
    statistics, class probabilities = (P(human)(1-m), m, P(AI)(1-m)).
 5. Combiner (combiner.py): the document logit + 9 writing-style counts go through boosted trees, and that score
-   gives the document P(AI) and confidence. Sentence scores stay with Vanguard. LITMUS_COMBINER=0 turns it off.
+   gives the combined score. Sentence scores stay with Vanguard. LITMUS_COMBINER=0 turns it off.
+6. Ensemble (ensemble.py): the combined score + a second detector give the document P(AI) and confidence.
+   Without the second detector (LITMUS_SECOND_MODEL=0, or the 8-bit engine) the combined score is mapped alone.
 """
 import os
 import time
 from functools import lru_cache
 
 from . import calibration as cal
-from . import combiner, config, segment, stats
+from . import combiner, config, ensemble, segment, stats, textclean
 
 
 class DetectError(Exception):
@@ -161,6 +163,30 @@ def loo_logits(text, sents, scorer):
     return scorer.run(texts)
 
 
+def second_margin(text, sents, ntok, backend):
+    """Document margin of the second detector, in windows like the first one. None when it is not there."""
+    fn = getattr(backend, "score_second", None)
+    if fn is None:
+        return None
+    wins = pack_windows(0, len(sents), ntok, config.SECOND_WINDOW_TOKENS)
+    vals = fn([text.strip()] if len(wins) == 1 else [_span(text, sents, a, b) for a, b in wins])
+    if vals is None:
+        return None
+    w = [max(1, sum(ntok[a:b])) for a, b in wins]
+    return sum(v * x for v, x in zip(vals, w)) / sum(w)
+
+
+def body_text(text, paras):
+    """(text without its byline paragraphs, their paragraph numbers). The whole text when it has no byline, or when
+    the rest would be under the input limits."""
+    skip = textclean.byline_paragraphs([p.text for p in paras])
+    if skip:
+        body = "\n\n".join(p.text for i, p in enumerate(paras) if i not in skip)
+        if len(body) >= config.MIN_CHARS and len(segment.words(body)) >= config.MIN_WORDS:
+            return body, {paras[i].paragraph for i in skip}
+    return text, set()
+
+
 # ---------------------------------------------------------------- main entry
 @lru_cache(maxsize=1)
 def model_version():
@@ -172,7 +198,7 @@ def model_version():
         fitted = cal.doc_cal().get("fitted") or "unknown"
     except Exception:
         fitted = "unknown"
-    comb = combiner.version()
+    comb = "+".join(v for v in (combiner.version(), ensemble.version() if combiner.version() else None) if v)
     return f"{name}+cal-{fitted}" + (f"+{comb}" if comb else "")
 
 
@@ -195,11 +221,22 @@ def detect(text, options=None, backend=None):
     ntok = backend.count_tokens([s.text for s in sents])
     scorer = Scorer(backend.score_logits)
 
-    d_logit, n_windows = doc_logit(seg_text, sents, ntok, scorer)
+    # A byline is not part of the writing: it stays in the answer, but it does not count in the document result.
+    body, skipped = body_text(seg_text, paras)
+    kept = [i for i, s in enumerate(sents) if s.paragraph not in skipped]
+    if skipped:
+        b_sents = segment.sentences(body)
+        b_ntok = backend.count_tokens([s.text for s in b_sents])
+    else:
+        b_sents, b_ntok = sents, ntok
+    d_logit, n_windows = doc_logit(body, b_sents, b_ntok, scorer)
     p_doc = cal.calibrate_doc(d_logit)
-    c_score = combiner.score(text, d_logit)  # None when the combiner is off
+    c_score = combiner.score(body if skipped else text, d_logit)  # None when the combiner is off
     if c_score is not None:
         p_doc = combiner.calibrate(c_score)
+    dec = ensemble.decide(c_score, second_margin(body, b_sents, b_ntok, backend))
+    if dec is not None:
+        p_doc = dec["p"]
 
     want_sent = options.get("sentences", True)
     want_para = options.get("paragraphs", True)
@@ -210,27 +247,32 @@ def detect(text, options=None, backend=None):
 
     # sentence features
     p_logits = para_logits(seg_text, paras, sents, ntok, scorer)
-    c_logits = ctx_logits(seg_text, sents, method["k"], method.get("clip_paragraph", True), scorer)
+    c_kept = ctx_logits(seg_text, [sents[i] for i in kept], method["k"], method.get("clip_paragraph", True), scorer)
+    c_by_index = dict(zip(kept, c_kept))
     sent_out, q = [], []
     para_of = {p.paragraph: i for i, p in enumerate(paras)}
     for i, s in enumerate(sents):
         pl = p_logits[para_of[s.paragraph]]
-        feats = {"ctx": c_logits[i], "para": pl if pl is not None else d_logit, "doc": d_logit}
-        qi = cal.linear(sm["sentence"], feats) if sm else cal.sigmoid(c_logits[i])
+        pl = pl if pl is not None else d_logit
+        ctx = c_by_index.get(i, pl)  # a byline sentence is scored on its own
+        feats = {"ctx": ctx, "para": pl, "doc": d_logit}
+        qi = cal.linear(sm["sentence"], feats) if sm else cal.sigmoid(ctx)
         q.append(qi)
     hl = sm["sentence"]["highlight"] if sm else 0.5
 
     # mixed probability from sentence statistics
     wc = [max(1, len(segment.words(s.text))) for s in sents]
-    tw = sum(wc)
-    share_ai = sum(w for w, x in zip(wc, q) if x >= 0.5) / tw
-    mean_q = sum(w * x for w, x in zip(wc, q)) / tw
-    mix_feats = mixed_features(q, wc, p_doc)
+    q_k, wc_k = [q[i] for i in kept], [wc[i] for i in kept]
+    tw = sum(wc_k)
+    share_ai = sum(w for w, x in zip(wc_k, q_k) if x >= 0.5) / tw
+    mean_q = sum(w * x for w, x in zip(wc_k, q_k)) / tw
+    mix_feats = mixed_features(q_k, wc_k, p_doc)
     m = cal.linear(sm["mixed"], mix_feats) if sm else 0.0
 
     probs = {"human": (1 - p_doc) * (1 - m), "mixed": m, "ai": p_doc * (1 - m)}
     cls = max(probs, key=probs.get)
-    doc_conf = combiner.confidence(c_score, cls) if c_score is not None else cal.doc_confidence(d_logit, cls)
+    doc_conf = (ensemble.confidence(dec, cls) if dec is not None else
+                combiner.confidence(c_score, cls) if c_score is not None else cal.doc_confidence(d_logit, cls))
     conf = doc_conf if cls != "mixed" else (
         "high" if m >= 0.8 else "moderate" if m >= 0.6 else "uncertain")
     # a class that wins with a small share of the probability cannot have high confidence
@@ -244,7 +286,7 @@ def detect(text, options=None, backend=None):
         "raw_logit": round(d_logit, 4),
         "ai_probability": round(p_doc, 4),
         "combined_score": round(c_score, 4) if c_score is not None else None,
-        "detector": "vanguard+style" if c_score is not None else "vanguard",
+        "detector": dec["detector"] if dec else "vanguard+style" if c_score is not None else "vanguard",
         "class": cls,
         "class_probabilities": {k: round(v, 4) for k, v in probs.items()},
         "confidence": conf,
@@ -262,7 +304,8 @@ def detect(text, options=None, backend=None):
         for i, s in enumerate(sents):
             out.setdefault("sentences", []).append({
                 "text": s.text, "start": s.start, "end": s.end, "paragraph": s.paragraph,
-                "ai_probability": round(q[i], 4), "label": _label(q[i]), "highlight": q[i] >= hl,
+                "ai_probability": round(q[i], 4), "label": _label(q[i]), "highlight": q[i] >= hl and s.paragraph not in skipped,
+                "excluded": s.paragraph in skipped,
             })
     if want_para:
         out["paragraphs"] = []
@@ -272,7 +315,8 @@ def detect(text, options=None, backend=None):
             pq = sum(wc[i] * q[i] for i in idx) / w if w else 0.0
             out["paragraphs"].append({
                 "text": p.text, "start": p.start, "end": p.end, "sentences": [idx[0], idx[-1] + 1] if idx else [0, 0],
-                "ai_probability": round(pq, 4), "label": _label(pq), "highlight": pq >= hl,
+                "ai_probability": round(pq, 4), "label": _label(pq), "highlight": pq >= hl and p.paragraph not in skipped,
+                "excluded": p.paragraph in skipped,
             })
     if options.get("stats", True):
         out["stats"] = stats.compute(text, paras, sents)

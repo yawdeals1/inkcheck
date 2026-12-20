@@ -7,7 +7,7 @@ import os
 import threading
 import time
 
-from . import config
+from . import config, textclean
 
 log = logging.getLogger("litmus.model")
 
@@ -114,10 +114,72 @@ def _load_locked():
     log.info("model loaded on %s in %.1f s", dev, time.time() - t0)
 
 
+_second = {"tok": None, "model": None, "head": None, "error": None}
+
+
+def _load_second_locked():
+    """tropa-mini: DeBERTa-v3-large, mean pooling over the tokens and a 4-class head (human, ai, ai_edited, humanized).
+    When it cannot load, the engine goes on with Vanguard alone and /v1/health shows the error."""
+    if not config.SECOND_ENABLED or _second["model"] is not None or _second["error"]:
+        return
+    try:
+        import torch
+        from huggingface_hub import hf_hub_download
+        from safetensors.torch import load_file
+        from transformers import AutoConfig, AutoModel, AutoTokenizer
+
+        repo, cache = config.SECOND_REPO, str(config.MODEL_CACHE)
+        cfg = AutoConfig.from_pretrained(repo, cache_dir=cache)
+        tok = AutoTokenizer.from_pretrained(repo, cache_dir=cache)
+        path = os.path.join(repo, "model.safetensors")  # a local folder, or a Hugging Face repo
+        sd = load_file(path if os.path.isfile(path) else hf_hub_download(repo, "model.safetensors", cache_dir=cache))
+        with torch.device("meta"):  # take the weights from the file instead of copying them: half the memory
+            m = AutoModel.from_config(cfg)
+        m.load_state_dict({k[len("model."):]: v for k, v in sd.items() if k.startswith("model.")}, assign=True)
+        m.embeddings.position_ids = torch.arange(cfg.max_position_embeddings).expand((1, -1))  # not in the file
+        head = torch.nn.Linear(cfg.hidden_size, cfg.detector_num_labels)
+        head.load_state_dict({"weight": sd["classifier.weight"], "bias": sd["classifier.bias"]})
+        dev = _state["device"]
+        _second.update(tok=tok, model=m.float().eval().to(dev), head=head.float().eval().to(dev))
+        log.info("second detector loaded on %s", dev)
+    except Exception as e:
+        _second["error"] = f"{type(e).__name__}: {e}"
+        log.exception("second detector not loaded; using Vanguard alone")
+
+
+def score_second(texts, batch=16):
+    """Margin of the second detector for each text: log P(not human) - log P(human). None when it is off."""
+    texts = [textclean.normalize(t) for t in texts]
+    ensure_loaded()
+    if _second["model"] is None:
+        return None
+    if not texts:
+        return []
+    import torch
+
+    tok, m, head, dev = _second["tok"], _second["model"], _second["head"], _state["device"]
+    order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
+    out = [0.0] * len(texts)
+    with _lock, torch.inference_mode():
+        t0 = time.time()
+        for a in range(0, len(order), batch):
+            idx = order[a:a + batch]
+            enc = tok([texts[i] for i in idx], truncation=True, max_length=config.SECOND_MAX_TOKENS, padding=True,
+                      return_tensors="pt").to(dev)
+            h = m(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"])[0]
+            k = enc["attention_mask"].unsqueeze(-1).float()
+            lg = head((h * k).sum(1) / k.sum(1)).float()
+            for i, v in zip(idx, (torch.logsumexp(lg[:, 1:], 1) - lg[:, 0]).cpu().tolist()):
+                out[i] = float(v)
+        _add_compute(t0)
+    return out
+
+
 def ensure_loaded():
     with _lock:
         try:
             _load_locked()
+            _load_second_locked()
         except Exception as e:
             _state["error"] = f"{type(e).__name__}: {e}"
             raise
@@ -139,6 +201,8 @@ def status():
         "threads": _state.get("threads"),
         "load_seconds": _state["load_seconds"],
         "error": _state["error"],
+        "second": {"repo": config.SECOND_REPO, "enabled": config.SECOND_ENABLED, "loaded": _second["model"] is not None,
+                   "error": _second["error"]},
     }
 
 
@@ -152,8 +216,9 @@ def count_tokens(texts):
 
 
 def score_logits(texts, batch_tokens=8192, max_len=config.MAX_MODEL_TOKENS):
-    """Raw logits for each text. Texts longer than max_len tokens are cut (callers make windows first)."""
-    texts = list(texts)
+    """Raw logits for each text. Texts longer than max_len tokens are cut (callers make windows first).
+    Every caller gets the same clean-up (textclean.normalize): curly and straight quotes give the same score."""
+    texts = [textclean.normalize(t) for t in texts]
     if not texts:
         return []
     ensure_loaded()

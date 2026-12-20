@@ -31,6 +31,13 @@ BACKEND = os.environ.get("LITMUS_BACKEND", "").strip().lower() or ("onnx" if HOS
 WRITABLE_ROOT = os.environ.get("LITMUS_DATA_DIR") or ("/tmp/gpthero" if HOSTED else "")
 
 
+# Second detector (ensemble.py): on with PyTorch, off with the 8-bit ONNX engine. LITMUS_SECOND_MODEL=0 turns it off.
+SECOND_REPO = os.environ.get("LITMUS_SECOND_REPO", "wasitaigeneratedcom/tropa-mini-ai-text-detector")
+SECOND_ENABLED = os.environ.get("LITMUS_SECOND_MODEL", "1") != "0" and BACKEND == "torch"
+SECOND_MAX_TOKENS = 768          # the limit that the model was trained with
+SECOND_WINDOW_TOKENS = 640       # document windows, in Vanguard tokens: leaves room for the other tokenizer
+
+
 # Shared secret of a hosted engine. When it is set, every request must carry "Authorization: Bearer <secret>".
 # A hosted engine without a secret answers 503: it never runs open on the internet.
 ENGINE_SECRET = os.environ.get("LITMUS_ENGINE_SECRET", "").strip()

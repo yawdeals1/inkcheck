@@ -16,7 +16,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from . import config
+from . import config, textclean
 
 FILE = config.DATA_DIR / "combiner.json"
 STYLE = ["sent_len_mean", "sent_len_sd", "word_len_mean", "type_token", "comma_rate", "long_word_share",
@@ -30,6 +30,7 @@ _SENT = re.compile(r"[.!?]+\s+")
 
 def style_features(text):
     """The 9 style counts of one text, in the order of STYLE. The fit script and the engine both use this function."""
+    text = textclean.normalize(text)
     words = _WORD.findall(text)
     n = max(len(words), 1)
     sents = [s for s in _SENT.split(text) if s.strip()]

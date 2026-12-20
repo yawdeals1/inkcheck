@@ -35,7 +35,7 @@ export function VerdictBlock({ result }: { result: DetectResult }) {
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
           <GPTHeroMark className="size-4" />
           <span>Inkcheck AI Detection</span>
-          <span className="rounded bg-gray-75 px-1.5 py-px text-[12px] font-medium text-ink">Vanguard model</span>
+          <span className="rounded bg-gray-75 px-1.5 py-px text-[12px] font-medium text-ink">Vanguard + tropa-mini</span>
         </div>
         <p className="mt-1 text-[18px] leading-7 text-ink">
           {v.confidence === "uncertain" ? (

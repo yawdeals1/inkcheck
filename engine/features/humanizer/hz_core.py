@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from llm_provider import chat, served_model
 
 from litmus_engine import combiner
-from litmus_engine import model as backend
+from litmus_engine import ensemble, model as backend
 from litmus_engine.calibration import calibrate_doc
 
 PART_WORDS = 600           # the detector reads about 750 words in one pass, so most texts are one part
@@ -75,14 +75,20 @@ def keeps_content(src: str, out: str) -> bool:
 
 
 def quick_score(text: str) -> dict:
-    """One model pass (the first 1024 tokens) + the combiner. `p`: P(AI). `score`: higher = more likely AI.
+    """One pass of each detector (the first 1024 / 768 tokens) + the same document decision as a scan. `p`: P(AI). `score`: higher = more likely AI.
     `key` is what the search compares: the combiner score plus a share of the raw Vanguard logit. The tree score is
     flat for a text that is strongly AI, so without the logit a single better sentence would show no gain."""
     logit = float(backend.score_logits([text])[0])
     c = combiner.score(text, logit)
     if c is None:
         return {"score": logit, "p": calibrate_doc(logit), "logit": logit, "key": logit}
-    return {"score": c, "p": combiner.calibrate(c), "logit": logit, "key": c + LOGIT_WEIGHT * logit}
+    second = backend.score_second([text])
+    d = ensemble.decide(c, second[0] if second else None)
+    if d is None:
+        return {"score": c, "p": combiner.calibrate(c), "logit": logit, "key": c + LOGIT_WEIGHT * logit}
+    # back on the scale of the combined score, so that LOGIT_WEIGHT keeps its meaning
+    s = d["score"] / ensemble.load()["both" if second else "single"]["coef"][0]
+    return {"score": s, "p": d["p"], "logit": logit, "key": s + LOGIT_WEIGHT * logit}
 
 
 def better(a: dict, b: dict) -> bool:

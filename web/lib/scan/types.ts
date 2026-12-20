@@ -28,6 +28,8 @@ export interface DetectSentence {
   ai_probability: number;
   label: "ai" | "human";
   highlight: boolean;
+  /** A byline: shown, but not counted in the document result. Missing in older saved scans. */
+  excluded?: boolean;
 }
 
 export interface DetectParagraph {
@@ -38,6 +40,8 @@ export interface DetectParagraph {
   ai_probability: number;
   label: "ai" | "human";
   highlight: boolean;
+  /** A byline: shown, but not counted in the document result. Missing in older saved scans. */
+  excluded?: boolean;
 }
 
 export interface AiVocabHit {

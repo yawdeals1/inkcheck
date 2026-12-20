@@ -36,7 +36,8 @@ from a local language model.
 
 - Detector: the open Vanguard model with calibrated thresholds.
 - Benchmark: AUROC 0.958 on 11,315 texts (5,442 human, 5,873 AI from 20 models).
-- High-confidence AI verdicts on human texts: 0.9%.
+- High-confidence AI verdicts on human texts: 0.9% on that benchmark. On newer, shorter texts it was 4.4%; see
+  "Second detector and clean-up" in docs/ENGINE.md for the current numbers.
 - Local version: no account, no upload to a cloud service, no API key.
 - Hosted version: the same app at https://gpthero.app, with Sign in with publik. See "Hosted version" below.
 
@@ -146,6 +147,7 @@ Test on 8 texts (2 runs each, 2026-12-19):
 | Part | Use in GPTHero | License |
 |---|---|---|
 | Vanguard (`ShantanuT01/vanguard-ai-text-detector`) | detector weights | MIT |
+| tropa-mini (`wasitaigeneratedcom/tropa-mini-ai-text-detector`), from desklib/ai-text-detector-v1.01 and DeBERTa-v3-large | second detector weights | Apache-2.0 (upstream MIT) |
 | noplag-engine (`winnowing.py`, `seed_extend.py`, `normalize.py`, vendored in `engine/features/source-check/vendor/`, with NOTICE) | plagiarism matching | Apache-2.0 |
 | RefExists, veracite (rules ported, licenses in the same `vendor/` folder) | citation checks | MIT |
 | berenslab/llm-excess-vocab, sam-paech/slop-forensics | AI vocabulary list | MIT |

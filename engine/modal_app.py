@@ -17,6 +17,7 @@ import modal
 
 HERE = Path(__file__).resolve().parent
 MODEL_REPO = "ShantanuT01/vanguard-ai-text-detector"
+SECOND_REPO = "wasitaigeneratedcom/tropa-mini-ai-text-detector"  # same as config.SECOND_REPO
 GPU = os.environ.get("INKCHECK_GPU", "L4")  # L4: the GPU the detector was benchmarked on (about 0.5 s per scan)
 
 image = (
@@ -32,7 +33,10 @@ image = (
     .run_commands(
         "python -c \"from transformers import AutoTokenizer, AutoModelForSequenceClassification as M; "
         f"r='{MODEL_REPO}'; AutoTokenizer.from_pretrained(r, cache_dir='/models'); "
-        "M.from_pretrained(r, cache_dir='/models')\""
+        "M.from_pretrained(r, cache_dir='/models')\"",
+        # the second detector: configuration, tokenizer and weights
+        "python -c \"from huggingface_hub import snapshot_download as d; "
+        f"d('{SECOND_REPO}', cache_dir='/models', allow_patterns=['*.json', '*.safetensors', 'NOTICE'])\""
     )
     .env({
         "PYTHONUNBUFFERED": "1",

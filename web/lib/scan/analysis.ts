@@ -29,6 +29,7 @@ export interface SentenceImpact {
 /** Impact level of one sentence. AI side uses the engine highlight flag. */
 export function sentenceImpact(s: DetectSentence, index: number): SentenceImpact {
   const p = s.ai_probability;
+  if (s.excluded) return { index, side: "none", level: 0 };
   if (s.highlight || p >= SENTENCE_HIGHLIGHT) {
     return { index, side: "ai", level: p >= 0.9 ? 3 : p >= 0.75 ? 2 : 1 };
   }

@@ -137,8 +137,8 @@ export function HomeBento() {
           </p>
         </div>
         <p className="max-w-[580px] text-body-lg text-muted md:text-body-xl">
-          Inkcheck runs the open Vanguard detector with calibrated thresholds. In our benchmark, a high-confidence AI verdict fired on
-          fewer than 1% of human texts (on our benchmark, not held out: the thresholds were set on the same texts). Read the{" "}
+          Inkcheck runs two open detectors, Vanguard and tropa-mini. In our December 2026 test on 1,625 texts, a high-confidence AI verdict
+          fired on 1.1% of human texts. Short texts and learner English are harder. Read the{" "}
           <Link href="/research" className="text-ink underline underline-offset-2 hover:opacity-80">
             full benchmark results
           </Link>{" "}

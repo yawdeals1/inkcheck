@@ -1,0 +1,119 @@
+{
+ "version": 1,
+ "fitted": "2026-12-20",
+ "clip": 12.0,
+ "second_model": "wasitaigeneratedcom/tropa-mini-ai-text-detector",
+ "texts": {
+  "fineweb:human": 440,
+  "textsight:human": 150,
+  "textsight:ts_ai": 56,
+  "wag:hum": 190,
+  "wag:human": 372,
+  "wag:para": 67,
+  "wag:raw": 350
+ },
+ "holdout": "rates are out of fold (5 folds by source text); shipped maps fitted on all texts",
+ "single": {
+  "coef": [
+   0.441947
+  ],
+  "intercept": 0.154397,
+  "thresholds": {
+   "ai_high": 0.8495,
+   "ai_moderate": 0.7017,
+   "human_high": 0.0863,
+   "human_moderate": 0.1843
+  },
+  "auc": 0.8516,
+  "flagged": {
+   "all_human": {
+    "ai": 0.1528,
+    "ai_high": 0.0104
+   },
+   "all_ai": {
+    "ai": 0.7029,
+    "ai_high": 0.4661
+   },
+   "fineweb:human": {
+    "ai": 0.0591,
+    "ai_high": 0.0045
+   },
+   "textsight:human": {
+    "ai": 0.0867,
+    "ai_high": 0.0
+   },
+   "textsight:ts_ai": {
+    "ai": 0.9464,
+    "ai_high": 0.6964
+   },
+   "wag:hum": {
+    "ai": 0.4421,
+    "ai_high": 0.2
+   },
+   "wag:human": {
+    "ai": 0.2903,
+    "ai_high": 0.0215
+   },
+   "wag:para": {
+    "ai": 0.7761,
+    "ai_high": 0.5522
+   },
+   "wag:raw": {
+    "ai": 0.7914,
+    "ai_high": 0.5571
+   }
+  }
+ },
+ "both": {
+  "coef": [
+   0.325771,
+   0.252754
+  ],
+  "intercept": 0.60126,
+  "thresholds": {
+   "ai_high": 0.9134,
+   "ai_moderate": 0.6699,
+   "human_high": 0.0763,
+   "human_moderate": 0.1555
+  },
+  "auc": 0.9051,
+  "flagged": {
+   "all_human": {
+    "ai": 0.1091,
+    "ai_high": 0.0114
+   },
+   "all_ai": {
+    "ai": 0.7783,
+    "ai_high": 0.5354
+   },
+   "fineweb:human": {
+    "ai": 0.0318,
+    "ai_high": 0.0
+   },
+   "textsight:human": {
+    "ai": 0.1267,
+    "ai_high": 0.0133
+   },
+   "textsight:ts_ai": {
+    "ai": 0.9464,
+    "ai_high": 0.8036
+   },
+   "wag:hum": {
+    "ai": 0.5842,
+    "ai_high": 0.2789
+   },
+   "wag:human": {
+    "ai": 0.1935,
+    "ai_high": 0.0242
+   },
+   "wag:para": {
+    "ai": 0.7463,
+    "ai_high": 0.5224
+   },
+   "wag:raw": {
+    "ai": 0.8629,
+    "ai_high": 0.6343
+   }
+  }
+ }
+}

@@ -22,7 +22,7 @@ export function reportText(text: string, result: DetectResult): string {
     "Sentences (P(AI) in context):",
     ...(result.sentences || []).map((s) => `[${String(pct(s.ai_probability)).padStart(3)}%]${s.highlight ? " *" : "  "} ${s.text}`),
     "",
-    `* = highlighted as likely AI. Scores come from the open Vanguard model, run ${isHostedClient() ? "by Inkcheck through publik" : "locally by Inkcheck"}.`,
+    `* = highlighted as likely AI. Scores come from the open Vanguard and tropa-mini models, run ${isHostedClient() ? "by Inkcheck through publik" : "locally by Inkcheck"}.`,
     "",
     "--- Text ---",
     text,

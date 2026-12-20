@@ -321,6 +321,37 @@ the stored benchmark score (largest difference 0.000001). Verdicts on these sing
 | human (150) | 9 (2 high, 3 moderate, 4 uncertain) | 4 | 137 |
 | AI (149) | 128 (108 high) | 10 | 11 |
 
+## Second detector and clean-up (2026-12-20)
+
+This replaces the document verdict rules above for the PyTorch engine. Sentence scores still come from Vanguard.
+
+**Clean-up (`litmus_engine/textclean.py`).** Before scoring, curly quotes become straight, special spaces become
+plain and invisible characters go. Offsets and the shown text do not change. A byline ("X is Founder at Y") in its
+own paragraph is returned with `excluded: true` and does not count. Reason: one 106-word text got logit -16.2 as
+pasted and +1.3 after the clean-up.
+
+**Second detector (`litmus_engine/ensemble.py`, `data/ensemble.json`).** A logistic map joins the combiner score and
+tropa-mini. `LITMUS_SECOND_MODEL=0` turns it off; the ONNX engine never loads it. Then a map of the combiner score
+alone is used. `/v1/health` shows under `model.second` if it loaded.
+
+Test: 1,625 texts (962 human, 663 AI; about 100 words or up to 430), 5 folds by source text.
+Cells: labelled AI (P >= 0.5) / high-confidence AI.
+
+| Texts | Before (with clean-up) | Two detectors |
+|---|---|---|
+| All human | 13.9% / 4.4% | 10.9% / 1.1% |
+| Human: web pages 2017-2021 | 5% / 1% | 3% / 0% |
+| Human: essays, learners, news, speeches | 27% / 10% | 19% / 2% |
+| Human: Wikipedia and PMC papers | 7% / 1% | 13% / 1% |
+| AI, not edited | 79% / 65% | 86% / 63% |
+| AI, independent set (TextSight) | 95% / 80% | 95% / 80% |
+| AI, paraphrased | 76% / 60% | 75% / 52% |
+| AI, humanized | 42% / 26% | 58% / 28% |
+
+Limits: learner English is still labelled AI in about a third of cases (8% with high confidence, 72 texts).
+Encyclopedic text got worse. Most AI and humanized texts come from the maker of tropa-mini, which favors it.
+Short, plain AI text can still pass as human. Fit script: `engine/scripts/fit_ensemble.py`.
+
 ## Sentence-level scores
 
 Vanguard gives one score for a whole text. Sentence scores come from extra model calls on parts of the text.
