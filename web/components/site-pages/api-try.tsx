@@ -34,7 +34,7 @@ export function ApiTry() {
       <h3 className="text-title-md text-ink">Try the API</h3>
       <p className="mt-1 text-body-sm text-muted">
         {hosted
-          ? "This sends a real request to GPTHero's detector through the publik API. It is billed to your publik balance."
+          ? "This sends a real request to Inkcheck's detector through the publik API. It is billed to your publik balance."
           : "This sends a real request to the engine on this machine."}
       </p>
       <textarea aria-label="Text to send" value={text} onChange={(e) => setText(e.target.value)} rows={5} className="mt-3 w-full rounded-lg border border-line p-3 text-[13px] outline-none focus:border-ink" />

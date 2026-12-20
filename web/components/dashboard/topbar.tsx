@@ -22,7 +22,7 @@ export function Avatar({ className }: { className?: string }) {
   );
 }
 
-/** Words of the scans saved this month. A count only: GPTHero has no word limit. */
+/** Words of the scans saved this month. A count only: Inkcheck has no word limit. */
 export function WordsScanned({ className }: { className?: string }) {
   const { summary } = useDashboard();
   return (

@@ -19,8 +19,8 @@ export function HomeHero() {
             <span className="mt-1 inline-block bg-green-75 px-1.5 font-semibold text-green-500">that shows its work.</span>
           </h1>
           <p className="mt-6 hidden max-w-[580px] text-body-lg-tight text-muted sm:block">
-            GPTHero finds text written by ChatGPT, Claude, Gemini and other models, explains each sentence, and checks sources and
-            {isHosted() ? "writing quality." : "writing quality on your own computer."}
+            Inkcheck finds text written by ChatGPT, Claude, Gemini and other models, explains each sentence, and checks sources and
+            writing quality.
           </p>
           <dl className="mt-6 hidden items-stretch sm:flex">
             {STATS.map((s, i) => (

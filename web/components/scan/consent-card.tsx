@@ -51,7 +51,7 @@ export function ConsentCard({
     >
       <div className="flex items-start justify-between gap-3">
         <h3 id={hid} ref={headRef} tabIndex={-1} className="rounded-sm text-[15px] font-semibold leading-6 text-ink outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
-          Keep this text to train GPTHero?
+          Keep this text to train Inkcheck?
         </h3>
         {variant === "row" ? (
           <button
@@ -65,7 +65,7 @@ export function ConsentCard({
         ) : null}
       </div>
       <div className="mt-1 space-y-1 text-[13px] leading-5 text-ink">
-        <p>If you say yes, GPTHero keeps the texts that you label and your answers in its training store.</p>
+        <p>If you say yes, Inkcheck keeps the texts that you label and your answers in its training store.</p>
         <p>The store is on this computer. Nothing is sent to another computer.</p>
         <p>We use them only to train and test the detector.</p>
         <p>Only say yes for text that you wrote, or AI text that you made. Do not say yes for another person&apos;s work.</p>

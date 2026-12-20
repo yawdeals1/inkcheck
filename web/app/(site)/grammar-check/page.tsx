@@ -117,11 +117,11 @@ const USES: UseCase[] = [
 const FAQ = [
   {
     q: "Is the grammar check free?",
-    a: "Yes. GPTHero is open source. The rules engine runs in your browser and the language model runs on the same computer as the server, so there is no cost per check.",
+    a: "Yes. Inkcheck is open source. The rules engine runs in your browser and the language model runs on the same computer as the server, so there is no cost per check.",
   },
   {
     q: "Where does my text go?",
-    a: (isHosted() ? "The rules engine (Harper) checks the text inside your browser. The second pass sends the text to a language model through the publik API. The text goes to the language model providers that publik uses." : "The rules engine (Harper) checks the text inside your browser. The second pass sends the text to a local Ollama model on the GPTHero server. GPTHero does not send your text to an outside service."),
+    a: (isHosted() ? "The rules engine (Harper) checks the text inside your browser. The second pass sends the text to a language model through the publik API. The text goes to the language model providers that publik uses." : "The rules engine (Harper) checks the text inside your browser. The second pass sends the text to a local Ollama model on the Inkcheck server. Inkcheck does not send your text to an outside service."),
   },
   {
     q: "What is the difference between the two groups of suggestions?",
@@ -148,7 +148,7 @@ export default function GrammarCheckPage() {
           <div className="max-w-[560px]">
             <h1 className="text-[32px] font-semibold leading-[1.15] tracking-[-1px] text-gray-600 sm:text-[36px]">Free Grammar Check</h1>
             <p className="mt-6 max-w-[430px] text-body-md text-muted">
-              GPTHero checks spelling, grammar and clarity in one pass. You see each change in context and keep only the ones you want.
+              Inkcheck checks spelling, grammar and clarity in one pass. You see each change in context and keep only the ones you want.
             </p>
             <dl className="mt-8 flex items-stretch">
               {STATS.map((s, i) => (
@@ -184,7 +184,7 @@ export default function GrammarCheckPage() {
               <br className="max-sm:hidden" /> know what to fix next
             </>
           }
-          text="GPTHero finds the small slips and the bigger problems in one place. Each card says what is wrong, where it is and how to fix it."
+          text="Inkcheck finds the small slips and the bigger problems in one place. Each card says what is wrong, where it is and how to fix it."
           cta={{ label: "Try today", href: "/grammar-check/editor" }}
           media={<FeedbackPopoverMockup />}
         />

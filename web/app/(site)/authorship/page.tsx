@@ -17,25 +17,25 @@ import { isHosted } from "@/lib/publik/hosted";
 export const metadata: Metadata = {
   title: "Authorship",
   description:
-    "Writing Replay records every edit in the GPTHero editor. The Writing Report replays the draft, measures the typing rhythm and points out large pastes.",
+    "Writing Replay records every edit in the Inkcheck editor. The Writing Report replays the draft, measures the typing rhythm and points out large pastes.",
 };
 
 const FAQ = [
   {
     q: "What is Writing Replay?",
-    a: "Writing Replay is a recorder in the GPTHero editor. While you write, it saves each insert, delete and paste with a time stamp. The log becomes a Writing Report. Anyone who can reach your GPTHero server can open its link.",
+    a: "Writing Replay is a recorder in the Inkcheck editor. While you write, it saves each insert, delete and paste with a time stamp. The log becomes a Writing Report. Anyone who can reach your Inkcheck server can open its link.",
   },
   {
     q: "What is the Writing Report?",
     a: "The Writing Report is a page built from the edit log. It has a player that rebuilds the document step by step, a timeline of edits and pastes, a typing analysis, a list of sessions and an AI scan of the final text.",
   },
   {
-    q: "How does GPTHero record the writing process?",
+    q: "How does Inkcheck record the writing process?",
     a: "The editor watches its own document changes. It does not read your keyboard outside the editor, it does not take screenshots and it does not use the camera or microphone. Only the text changes and their times go into the log.",
   },
   {
     q: "Where is the writing history stored?",
-    a: (isHosted() ? "The browser keeps the current draft, and the log is saved on GPTHero's server for a while. GPTHero does not send it to an outside service." : "The browser keeps the current draft, and the log is saved to the GPTHero engine that you run. GPTHero does not send it to an outside service."),
+    a: (isHosted() ? "The browser keeps the current draft, and the log is saved on Inkcheck's server for a while. Inkcheck does not send it to an outside service." : "The browser keeps the current draft, and the log is saved to the Inkcheck engine that you run. Inkcheck does not send it to an outside service."),
   },
   {
     q: "What is the typing analysis?",
@@ -59,7 +59,7 @@ const FAQ = [
   },
   {
     q: "Can I share a Writing Report?",
-    a: "Yes. Copy link copies a link to a read-only view of the report. This link works on this server only: anyone who can reach your GPTHero server can open it. Delete removes the report and its log from the engine.",
+    a: "Yes. Copy link copies a link to a read-only view of the report. This link works on this server only: anyone who can reach your Inkcheck server can open it. Delete removes the report and its log from the engine.",
   },
   {
     q: "Can I write over several days?",
@@ -67,7 +67,7 @@ const FAQ = [
   },
   {
     q: "Does Writing Replay work in other editors?",
-    a: "Not yet. Recording works only in the GPTHero editor. A browser extension for other sites is planned but not built.",
+    a: "Not yet. Recording works only in the Inkcheck editor. A browser extension for other sites is planned but not built.",
   },
   {
     q: "Which languages does it support?",
@@ -75,11 +75,11 @@ const FAQ = [
   },
   {
     q: "How much does it cost?",
-    a: (isHosted() ? "Recording and playback cost nothing. Investigate uses a language model, and publik bills it by the tokens that it uses." : "Nothing. GPTHero is open source, and Writing Replay runs on your own server with no account and no usage limit."),
+    a: (isHosted() ? "Recording and playback cost nothing. Investigate uses a language model, and publik bills it by the tokens that it uses." : "Nothing. Inkcheck is open source, and Writing Replay runs on your own server with no account and no usage limit."),
   },
   {
     q: "What are the limits of the Writing Report?",
-    a: "It only sees what happened in the GPTHero editor. Text typed from a second screen looks like normal typing, and a person can paste their own earlier work. Read the whole report and talk with the writer.",
+    a: "It only sees what happened in the Inkcheck editor. Text typed from a second screen looks like normal typing, and a person can paste their own earlier work. Read the whole report and talk with the writer.",
   },
 ];
 
@@ -114,7 +114,7 @@ export default function AuthorshipPage() {
       <section className="container-page pb-14 pt-16 sm:pb-16 md:pt-24">
         <div className="text-center">
           <p className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-[13px] font-medium uppercase tracking-[0.6px] text-ink shadow-depth0">
-            <span className="size-1.5 rounded-full bg-ink" /> GPTHero Authorship
+            <span className="size-1.5 rounded-full bg-ink" /> Inkcheck Authorship
           </p>
           <h1 className="mx-auto mt-5 max-w-[720px] text-[36px] font-semibold leading-[44px] tracking-[-1px] text-ink sm:text-[48px] sm:leading-[56px]">
             Your draft has a history.
@@ -122,7 +122,7 @@ export default function AuthorshipPage() {
             Let it speak for you.
           </h1>
           <p className="mx-auto mt-5 max-w-[640px] text-body-md text-muted md:text-[17px] md:leading-7">
-            Writing Replay records each edit while you write in the GPTHero editor. Share the report, and a reader can watch the document grow
+            Writing Replay records each edit while you write in the Inkcheck editor. Share the report, and a reader can watch the document grow
             from the first word to the last.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -157,12 +157,12 @@ export default function AuthorshipPage() {
           <section className="border-t border-line pt-14 md:pt-20">
             <SectionHead
               title="Recording starts when you do"
-              lead="Open the GPTHero editor and type. Each insert, delete and paste goes into a log on your own GPTHero engine, and one link shares the result."
+              lead="Open the Inkcheck editor and type. Each insert, delete and paste goes into a log on your own Inkcheck engine, and one link shares the result."
             />
             <div className="mt-10 grid gap-4 lg:grid-cols-2">
               <ReportCard
                 media={<EditorRecordingMockup />}
-                title="In the GPTHero editor, nothing to switch on"
+                title="In the Inkcheck editor, nothing to switch on"
                 text="Every draft keeps its writing history as you type. The Replay tab shows the live log, and the full report is one click away."
               />
               <ReportCard
@@ -206,7 +206,7 @@ export default function AuthorshipPage() {
         </div>
       </div>
 
-      <SafeForSchools title={isHosted() ? "Writing history stays with GPTHero" : "Writing history stays on your server"} />
+      <SafeForSchools title={isHosted() ? "Writing history stays with Inkcheck" : "Writing history stays on your server"} />
 
       <FaqBlock
         title={
@@ -223,7 +223,7 @@ export default function AuthorshipPage() {
       <section className="container-page pb-20">
         <div className="flex flex-col items-start gap-5 rounded-2xl border border-line bg-sand-dark px-6 py-6 sm:flex-row sm:items-center sm:justify-between md:px-8">
           <div>
-            <p className="text-[16px] font-semibold text-ink">Try Writing Replay in the GPTHero editor</p>
+            <p className="text-[16px] font-semibold text-ink">Try Writing Replay in the Inkcheck editor</p>
             <p className="mt-1 text-[14px] text-muted">Free and open source. Recording starts with the first keystroke.</p>
           </div>
           <ButtonLink href="/authorship/write" variant="dark" size="md" arrow>

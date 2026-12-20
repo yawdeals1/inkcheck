@@ -4,7 +4,7 @@ import { loadSummary } from "@/lib/site-interactive/ai-vision";
 
 export const metadata: Metadata = {
   title: "AI Vision",
-  description: "How much of the public web is AI-written? A live sample scored by the open GPTHero detector.",
+  description: "How much of the public web is AI-written? A live sample scored by the open Inkcheck detector.",
 };
 export const dynamic = "force-dynamic";
 

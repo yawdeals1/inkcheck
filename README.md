@@ -1,3 +1,32 @@
+# Inkcheck
+
+Inkcheck is an invite-only fork of [GPTHero](https://github.com/Blueturboguy07/gpthero) (MIT). It keeps the detector,
+humanizer, grammar, feedback and plagiarism features, and changes how it is hosted and who can use it:
+
+| Part | Inkcheck |
+|---|---|
+| Web app (`web/`) | Next.js on Cloudflare Workers through OpenNext, deployed by Deploro (`wrangler.jsonc` at the repo root) |
+| Sign-in | Deploro Auth (email + password). **No signup page**: only emails on the invite list (`inkcheck_access`) get in. Admins invite people in Settings → Members |
+| Language model | Each person's **OpenCode Go** API key and model, set in Settings → AI model (stored encrypted). An admin can share their key with members |
+| Engine (`engine/`) | FastAPI + the Vanguard detector on a Modal GPU (`engine/modal_app.py`), scaled to zero, protected by a shared secret |
+| Scan history | Deploro database (`inkcheck_dashboard`), newest 200 scans per person |
+
+## Deploy
+
+1. Engine: `modal secret create inkcheck-engine LITMUS_ENGINE_SECRET=<random>` then `modal deploy engine/modal_app.py`.
+2. Database: apply `deploro/migrations/20261220_inkcheck_init.sql`, then insert the first admin:
+   `deploro db insert inkcheck_access --data '{"email":"you@example.com","role":"admin"}'`.
+3. Deploro env vars (`deploro hosting set-env`): `DEPLORO_BASE_URL`, `DEPLORO_API_URL` (`https://api.deploro.com/api/projects/<id>/studio`),
+   `DEPLORO_API_TOKEN` (project PAT, read+write), `LITMUS_ENGINE_URL` (the Modal URL), `LITMUS_ENGINE_SECRET`, `SETTINGS_SECRET` (32+ random characters).
+4. `deploro auth providers enable email_password`, `deploro auth site-url <app URL>`, then `deploro deploy trigger`.
+5. The admin opens the app, chooses "Invited? Set up your password", follows the email link, and signs in.
+
+Local build check: `pnpm install && pnpm build` (repo root).
+
+---
+
+*The original GPTHero README follows. Parts about publik, Vercel, Cloud Run and Ollama describe the upstream project, not Inkcheck.*
+
 # GPTHero
 
 GPTHero is an open-source AI detector and writing workspace that runs on your own computer.

@@ -189,7 +189,7 @@ function StepText({
       {eyebrow}
       <h2 className={h}>Putting it together</h2>
       <p className={p}>
-        A low line catches almost all AI text but flags many humans. A high line protects humans but lets AI text pass. GPTHero shows a probability and a confidence level instead of a hard yes or no, so you can judge the result.
+        A low line catches almost all AI text but flags many humans. A high line protects humans but lets AI text pass. Inkcheck shows a probability and a confidence level instead of a hard yes or no, so you can judge the result.
       </p>
       <div className="mt-5 rounded-xl border border-gray-700 bg-gray-900/60 p-4">
         <div className="text-xs text-gray-400">Accuracy at threshold {sig(threshold).toFixed(4)}</div>

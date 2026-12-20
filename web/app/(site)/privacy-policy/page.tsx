@@ -19,32 +19,32 @@ export default function Page() {
     <LegalPage
       title="Privacy policy"
       updated="December 14, 2026"
-      intro="GPTHero is software that you run yourself. This page explains what the software stores and where it sends data. The short answer: the AI scan stays on your computer. The plagiarism check sends short search phrases to public services."
+      intro="Inkcheck is software that you run yourself. This page explains what the software stores and where it sends data. The short answer: the AI scan stays on your computer. The plagiarism check sends short search phrases to public services."
       sections={[
-        { id: "scope", title: "Who this covers", body: (<p>This policy describes the GPTHero software. It does not describe a hosted service, because the project does not run one. If someone else hosts GPTHero for you, that host sets its own rules.</p>) },
+        { id: "scope", title: "Who this covers", body: (<p>This policy describes the Inkcheck software. It does not describe a hosted service, because the project does not run one. If someone else hosts Inkcheck for you, that host sets its own rules.</p>) },
         {
           id: "data",
-          title: "What GPTHero stores",
+          title: "What Inkcheck stores",
           body: (
             <>
-              <p>On the computer that runs the GPTHero web app:</p>
+              <p>On the computer that runs the Inkcheck web app:</p>
               <ul className={ul}>
                 <li>Dashboard scans, with their full text and results, your folders and your profile name: data/dashboard/db.json.</li>
               </ul>
-              <p>On the computer that runs the GPTHero engine:</p>
+              <p>On the computer that runs the Inkcheck engine:</p>
               <ul className={ul}>
                 <li>Writing replays (the text and its edit history) and the custom reviewers that you save: engine/features/writing-studio/data/studio.sqlite.</li>
                 <li>The training store: engine/features/labels/data/labels.sqlite. For each AI scan on the public scanner it keeps the result, the model version, word and character counts and a fingerprint of the text (a SHA-256 hash and a MinHash), with your optional answer to &quot;who wrote this text?&quot; and your rating of the result. It keeps the text itself only if you say yes to training, and only for texts that you label. Your browser id is stored only as a hash. Turn it off or delete it in Settings &gt; Privacy.</li>
-                <li>Answers from public services for the plagiarism check, with the search phrases that asked for them: data/source-check/cache.sqlite. GPTHero reuses an answer for up to 7 days.</li>
+                <li>Answers from public services for the plagiarism check, with the search phrases that asked for them: data/source-check/cache.sqlite. Inkcheck reuses an answer for up to 7 days.</li>
                 <li>AI Vision totals and top public posts, only when the AI Vision sampler is on: data/site-interactive/ai-vision.sqlite.</li>
                 <li>The engine log lists requests. It does not contain your text.</li>
               </ul>
               <p>In your browser: the scan on the public scanner, the dashboard draft and open results stay in session storage until you close the tab. The writing studio draft stays in local storage. The <Link href="/cookie-policy" className="text-ink underline">cookie policy</Link> lists each key.</p>
-              <p>GPTHero has no user accounts and no analytics.</p>
+              <p>Inkcheck has no user accounts and no analytics.</p>
             </>
           ),
         },
-        { id: "text", title: "What happens to your text", body: (<><p>The web app sends your text to the GPTHero engine, which runs on the same computer or on a server that you choose. For the AI scan, the engine scores the text and returns the result. It does not keep the text, unless you said yes to the training store and labeled the text. The engine keeps text only for the features in section 2.</p><p>Features with a language model call a local Ollama server. Live Detection turns audio into text inside the browser. The audio never leaves it.</p></>) },
+        { id: "text", title: "What happens to your text", body: (<><p>The web app sends your text to the Inkcheck engine, which runs on the same computer or on a server that you choose. For the AI scan, the engine scores the text and returns the result. It does not keep the text, unless you said yes to the training store and labeled the text. The engine keeps text only for the features in section 2.</p><p>Features with a language model call a local Ollama server. Live Detection turns audio into text inside the browser. The audio never leaves it.</p></>) },
         {
           id: "third",
           title: "Outside services",
@@ -69,7 +69,7 @@ export default function Page() {
   );
 }
 
-// The hosted version (PUBLIK_APP_TOKEN set): GPTHero runs on Vercel and every person signs in with publik.
+// The hosted version (PUBLIK_APP_TOKEN set): Inkcheck runs on Vercel and every person signs in with publik.
 // Stores: web/lib/publik/cookie-store.ts (two cookies), web/lib/dashboard/server-store.ts (/tmp folder per person),
 // web/app/api/engine/[...path]/route.ts (detect through publik), engine/llm_provider.py (LLM through publik).
 function HostedPolicy() {
@@ -77,26 +77,26 @@ function HostedPolicy() {
     <LegalPage
       title="Privacy policy"
       updated="December 17, 2026"
-      intro="This page covers the hosted version of GPTHero, which you open on the web and use with your publik account. It explains what GPTHero stores and where it sends your text. The short answer: a scan sends your text to GPTHero's detector on its own server, through the publik API. publik handles the sign-in and the payment."
+      intro="This page covers the hosted version of Inkcheck, which you open on the web and use with your publik account. It explains what Inkcheck stores and where it sends your text. The short answer: a scan sends your text to Inkcheck's detector on its own server, through the publik API. publik handles the sign-in and the payment."
       sections={[
-        { id: "scope", title: "Who this covers", body: (<p>This policy describes the hosted version of GPTHero. The open-source version that you run yourself has its own rules: there, the AI scan stays on your computer.</p>) },
+        { id: "scope", title: "Who this covers", body: (<p>This policy describes the hosted version of Inkcheck. The open-source version that you run yourself has its own rules: there, the AI scan stays on your computer.</p>) },
         {
           id: "data",
-          title: "What GPTHero stores",
+          title: "What Inkcheck stores",
           body: (
             <>
               <ul className={ul}>
                 <li>Two sign-in cookies in your browser (see the <Link href="/cookie-policy" className="text-ink underline">cookie policy</Link>). One holds a random ID for your browser. The other holds your publik sign-in record in encrypted form.</li>
-                <li>Dashboard scans, with their full text and results, your folders and your profile name, in a folder for your browser on GPTHero&apos;s server. This scan history is temporary. The server can delete it at any time, for example when it restarts.</li>
-                <li>Writing replays and saved reviewers, on GPTHero&apos;s server. This storage is temporary too.</li>
+                <li>Dashboard scans, with their full text and results, your folders and your profile name, in a folder for your browser on Inkcheck&apos;s server. This scan history is temporary. The server can delete it at any time, for example when it restarts.</li>
+                <li>Writing replays and saved reviewers, on Inkcheck&apos;s server. This storage is temporary too.</li>
               </ul>
               <p>The hosted version has no training store. It keeps no labels and no texts to train a model.</p>
               <p>In your browser: the scan on the public scanner, the dashboard draft and open results stay in session storage until you close the tab. The writing studio draft stays in local storage.</p>
             </>
           ),
         },
-        { id: "text", title: "What happens to your text", body: (<><p>An AI scan sends your text to GPTHero&apos;s detector on its own server, through the publik API. The detector scores the text and returns the result. publik bills the scan to your publik balance.</p><p>Features with a language model (grammar check, Expert Feedback, the claim check, chat about a text) send your text to the language model providers that publik uses, through the publik API. Live Detection turns audio into text inside the browser. The audio never leaves it.</p></>) },
-        { id: "publik", title: "publik", body: (<p>publik signs you in and handles the payment. GPTHero gets a key for your publik account from publik and keeps it on its server only. Your browser never gets the key. publik&apos;s own privacy policy covers what publik stores.</p>) },
+        { id: "text", title: "What happens to your text", body: (<><p>An AI scan sends your text to Inkcheck&apos;s detector on its own server, through the publik API. The detector scores the text and returns the result. publik bills the scan to your publik balance.</p><p>Features with a language model (grammar check, Expert Feedback, the claim check, chat about a text) send your text to the language model providers that publik uses, through the publik API. Live Detection turns audio into text inside the browser. The audio never leaves it.</p></>) },
+        { id: "publik", title: "publik", body: (<p>publik signs you in and handles the payment. Inkcheck gets a key for your publik account from publik and keeps it on its server only. Your browser never gets the key. publik&apos;s own privacy policy covers what publik stores.</p>) },
         {
           id: "third",
           title: "Other outside services",

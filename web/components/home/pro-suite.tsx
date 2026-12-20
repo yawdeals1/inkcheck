@@ -258,7 +258,7 @@ export function ProSuite() {
   const active = PANELS.find((p) => p.key === tab)!;
   return (
     <section className="container-page py-16 md:py-20">
-      <h2 className="text-center text-headline text-ink md:text-display">Go further with the full GPTHero toolkit</h2>
+      <h2 className="text-center text-headline text-ink md:text-display">Go further with the full Inkcheck toolkit</h2>
       <div className="mx-auto mt-8 hidden w-[938px] max-w-full overflow-hidden rounded-2xl shadow-depth2 lg:block 2xl:w-[1096px]">
         <Tabs size="sm" ariaLabel="Toolkit features" value={tab} onChange={setTab} items={PANELS.map((p) => ({ key: p.key, label: p.label, icon: p.icon }))} />
         <Panel p={active} />

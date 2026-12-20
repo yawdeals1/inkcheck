@@ -11,7 +11,7 @@ import { isHostedClient } from "@/lib/publik/client";
 const ROWS = [
   {
     icon: EyeOff,
-    text: "The AI scan sends your text from this browser to the GPTHero engine on your own computer or server. No outside service receives it, and no account can see it.",
+    text: "The AI scan sends your text from this browser to the Inkcheck engine on your own computer or server. No outside service receives it, and no account can see it.",
   },
   {
     icon: Globe,
@@ -19,11 +19,11 @@ const ROWS = [
   },
   {
     icon: HardDrive,
-    text: "GPTHero does not add your documents to any shared database or use them to check other people's work.",
+    text: "Inkcheck does not add your documents to any shared database or use them to check other people's work.",
   },
   {
     icon: Trash2,
-    text: "A scan here stays in this browser tab. Scans that you save in the dashboard stay in a file on the computer that runs GPTHero. Delete them at any time in the dashboard settings.",
+    text: "A scan here stays in this browser tab. Scans that you save in the dashboard stay in a file on the computer that runs Inkcheck. Delete them at any time in the dashboard settings.",
   },
   {
     icon: Database,
@@ -35,13 +35,13 @@ const ROWS = [
 const HOSTED_ROWS = [
   {
     icon: EyeOff,
-    text: "The AI scan sends your text from this browser to GPTHero's detector on its own server, through the publik API. publik handles the sign-in and the payment.",
+    text: "The AI scan sends your text from this browser to Inkcheck's detector on its own server, through the publik API. publik handles the sign-in and the payment.",
   },
   ROWS[1],
   ROWS[2],
   {
     icon: Trash2,
-    text: "A scan here stays in this browser tab. Scans that you save in the dashboard stay on GPTHero's server for a while. Delete them at any time in the dashboard settings.",
+    text: "A scan here stays in this browser tab. Scans that you save in the dashboard stay on Inkcheck's server for a while. Delete them at any time in the dashboard settings.",
   },
   {
     icon: Database,
@@ -58,7 +58,7 @@ export function PrivacyModal({ open, onClose }: { open: boolean; onClose: () => 
         <Lock className="size-7 text-blue-400" strokeWidth={2} fill="#5984EF" stroke="#5984EF" aria-hidden />
       </div>
       <h2 id={titleId} className="mt-6 text-headline text-ink">
-        Keeping <span className="text-blue-400">your writing</span> private is how GPTHero works.
+        Keeping <span className="text-blue-400">your writing</span> private is how Inkcheck works.
       </h2>
       <ul className="mt-6 flex flex-col gap-5">
         {(isHostedClient() ? HOSTED_ROWS : ROWS).map(({ icon: Icon, text }) => (

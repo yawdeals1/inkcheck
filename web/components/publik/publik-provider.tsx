@@ -112,7 +112,7 @@ export function PublikGate({ children }: { children: ReactNode }) {
           <>
             <h1 className="text-[18px] font-semibold leading-7 text-ink">Sign in with publik</h1>
             <p className="mt-2 text-[14px] leading-6 text-muted">
-              GPTHero uses your publik account. The sign-in opens over this page. No new tab opens.
+              Inkcheck uses your publik account. The sign-in opens over this page. No new tab opens.
             </p>
             <Button variant="dark" size="md" className="mt-5" data-testid="publik-gate-sign-in" loading={s.framing} onClick={() => void signIn()}>
               Sign in with publik

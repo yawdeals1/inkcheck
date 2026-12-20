@@ -438,8 +438,8 @@ function RecordingChip({ recorder }: { recorder: ReplayRecorder | null }) {
     <Tooltip
       content={
         state === "error"
-          ? `The writing log could not be saved: ${recorder.error ?? "engine offline"}. GPTHero tries again on the next change.`
-          : (isHostedClient() ? "Writing Replay records your edits in this browser and saves them on GPTHero's server for a while." : "Writing Replay records your edits in this browser and saves them to your local GPTHero engine. Nothing leaves this computer.")
+          ? `The writing log could not be saved: ${recorder.error ?? "engine offline"}. Inkcheck tries again on the next change.`
+          : (isHostedClient() ? "Writing Replay records your edits in this browser and saves them on Inkcheck's server for a while." : "Writing Replay records your edits in this browser and saves them to your local Inkcheck engine. Nothing leaves this computer.")
       }
       width={260}
     >

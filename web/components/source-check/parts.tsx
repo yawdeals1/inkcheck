@@ -124,7 +124,7 @@ export function NotInstalled({ what }: { what: string }) {
     <div className="rounded-xl bg-blue-50 p-5 text-[14px] leading-6 text-ink">
       <p className="font-semibold">The {what} needs the source-check engine</p>
       <p className="mt-1 text-muted">
-        Start the GPTHero engine (engine/run.sh). The engine loads the source-check package and this tab uses it at once.
+        Start the Inkcheck engine (engine/run.sh). The engine loads the source-check package and this tab uses it at once.
       </p>
     </div>
   );

@@ -13,7 +13,7 @@ export function LiveFeatures() {
       <div className="grid gap-6 border-t border-gray-100 pt-14 lg:grid-cols-2">
         <h2 className="text-[30px] font-[510] leading-9 tracking-[-1px] text-strong md:text-[36px] md:leading-[40px]">AI detection that keeps up with the conversation</h2>
         <p className="text-body-md text-muted lg:pt-1">
-          GPTHero turns speech into text on your device and checks the transcript every 850 characters. When you stop, it scans the whole session.
+          Inkcheck turns speech into text on your device and checks the transcript every 850 characters. When you stop, it scans the whole session.
         </p>
       </div>
       <div className="mt-10 grid gap-4 md:grid-cols-2">

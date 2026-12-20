@@ -4,6 +4,10 @@
 import { pipeline, env } from "@huggingface/transformers";
 
 env.allowLocalModels = false;
+// Inkcheck: onnxruntime-web's wasm (25.6 MiB) is over the Workers 25 MiB asset limit, so it loads from jsDelivr
+// (the exact version transformers.js bundles). scripts/prune-assets.mjs removes the local copy after the build.
+const ORT_VERSION = "1.31.0-dev.20260914-8d85527a0";
+if (env.backends.onnx.wasm) env.backends.onnx.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
 
 type Asr = (audio: Float32Array, opts?: Record<string, unknown>) => Promise<{ text: string } | { text: string }[]>;
 let asr: Asr | null = null;

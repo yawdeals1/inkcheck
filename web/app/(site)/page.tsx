@@ -22,7 +22,7 @@ export default function HomePage() {
       <UseCaseMarquee />
       <ProSuite />
       <SafeForSchools />
-      <FaqBlock items={HOME_FAQ} lead="Everything you need to know about GPTHero and how it detects AI writing." />
+      <FaqBlock items={HOME_FAQ} lead="Everything you need to know about Inkcheck and how it detects AI writing." />
     </>
   );
 }

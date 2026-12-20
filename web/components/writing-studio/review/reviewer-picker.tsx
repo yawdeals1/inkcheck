@@ -433,7 +433,7 @@ export function ReviewerCreator({ onSaved }: { onSaved: (r: Reviewer) => void })
         </div>
         <div className="flex flex-col items-center justify-center rounded-xl bg-blue-50 p-4 text-center">
           <BookOpenCheck className="size-6 text-blue-500" strokeWidth={1.5} />
-          <p className="mt-2 text-[13px] text-ink">{isHostedClient() ? "Saved reviewers stay on GPTHero's server for a while." : "Saved reviewers stay in your local GPTHero engine."}</p>
+          <p className="mt-2 text-[13px] text-ink">{isHostedClient() ? "Saved reviewers stay on Inkcheck's server for a while." : "Saved reviewers stay in your local Inkcheck engine."}</p>
         </div>
       </div>
     </div>

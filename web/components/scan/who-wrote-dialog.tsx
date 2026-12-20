@@ -18,7 +18,7 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input,textarea,select,[tabinde
  * The required dialog on /scan after the result (app/scan/page.tsx opens it 2.5 s after the result shows, so the
  * person sees that the result does not depend on the answer).
  * Step "who": "Who wrote this text?" (Entirely AI / Partly AI / Entirely human, or "Not sure").
- * Step "share": "Share this result to improve GPTHero?" (Yes / No).
+ * Step "share": "Share this result to improve Inkcheck?" (Yes / No).
  * No close button, no click outside, no Escape: only an answer moves on. Focus stays in the dialog.
  * On large screens the dialog sits over the document pane, so the result panel on the right stays in view.
  */
@@ -101,7 +101,7 @@ export function WhoWroteDialog({
               Who wrote this text?
             </h2>
             <p id={lineId} className="mt-1 text-[14px] leading-5 text-muted">
-              Your answer does not change the result. It helps GPTHero get more accurate.
+              Your answer does not change the result. It helps Inkcheck get more accurate.
             </p>
             <div className="mt-5 grid gap-2 sm:grid-cols-3 sm:gap-3">
               {AFTER_OPTIONS.map((o) => (
@@ -131,10 +131,10 @@ export function WhoWroteDialog({
         ) : (
           <div key="share" data-step="share" className="animate-fade-in">
             <h2 id={titleId} ref={head} tabIndex={-1} className="rounded-sm text-[22px] font-semibold leading-8 text-ink outline-none">
-              Share this result to improve GPTHero?
+              Share this result to improve Inkcheck?
             </h2>
             <p id={lineId} className="mt-2 text-[14px] leading-6 text-muted">
-              We add this text, your answer and our result to GPTHero&apos;s public dataset, so the detector gets more accurate. Do not share a text
+              We add this text, your answer and our result to Inkcheck&apos;s public dataset, so the detector gets more accurate. Do not share a text
               with personal information.
             </p>
             <div className="mt-6 grid grid-cols-2 gap-3">

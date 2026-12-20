@@ -1,4 +1,4 @@
-// Browser-side client for the GPTHero engine. Every call goes through the
+// Browser-side client for the Inkcheck engine. Every call goes through the
 // Next.js proxy at /api/engine/<path> (never to the engine port directly).
 
 import { handlePublikError, isHostedClient, requireSignIn, SIGN_IN_MESSAGE } from "@/lib/publik/client";
@@ -65,7 +65,7 @@ export async function engineFetch<T = unknown>(
     });
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
-    throw new EngineError(0, "network_error", "GPTHero could not reach the server. Check your connection and try again.");
+    throw new EngineError(0, "network_error", "Inkcheck could not reach the server. Check your connection and try again.");
   }
   return parse<T>(res, method);
 }
@@ -119,7 +119,7 @@ export function errorMessage(e: unknown): string {
       case "empty_document":
         return "No text found in this file. Scanned PDFs without a text layer are not supported.";
       case "extraction_failed":
-        return "GPTHero could not read this file.";
+        return "Inkcheck could not read this file.";
       case "engine_unreachable":
         return isHostedClient() ? e.message : "The detection engine is not running. Start it with engine/run.sh.";
       case "model_unavailable":

@@ -38,7 +38,7 @@ export function ReplayPanel({ active }: { active: boolean }) {
       <div>
         <h2 className="text-[18px] font-semibold leading-7 text-ink">Writing replay</h2>
         <p className="text-[13px] leading-5 text-muted">
-          GPTHero records how “{title}” is written: typing, pastes and edits, with time and position. {isHostedClient() ? "The log is saved on GPTHero's server for a while." : "The log is saved to your local engine."}
+          Inkcheck records how “{title}” is written: typing, pastes and edits, with time and position. {isHostedClient() ? "The log is saved on Inkcheck's server for a while." : "The log is saved to your local engine."}
         </p>
       </div>
       <TypingAnalysis a={a} compact />
@@ -71,7 +71,7 @@ export function ReplayPanel({ active }: { active: boolean }) {
       {!recorder.id && !recorder.events.length ? (
         <p className="text-[12px] text-muted">Start typing. The replay is saved a few seconds after you stop.</p>
       ) : recorder.state === "error" ? (
-        <p className="text-[12px] text-red-500">The log could not be saved: {recorder.error}. GPTHero tries again on the next change.</p>
+        <p className="text-[12px] text-red-500">The log could not be saved: {recorder.error}. Inkcheck tries again on the next change.</p>
       ) : null}
     </div>
   );

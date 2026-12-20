@@ -42,7 +42,7 @@ export default function Page() {
         <div className="mx-auto max-w-[640px] text-center">
           <p className="text-[12px] font-medium uppercase tracking-[1px] text-blue-500">Classes</p>
           <h2 className="mt-2 text-title-xl text-ink md:text-[30px] md:leading-9">Scan the work of a whole class</h2>
-          <p className="mt-3 text-body-lg text-muted">Export the submissions from your course tool. Then upload the files in the dashboard: GPTHero scans them one by one and lists each result. You can also call the API from your own script.</p>
+          <p className="mt-3 text-body-lg text-muted">Export the submissions from your course tool. Then upload the files in the dashboard: Inkcheck scans them one by one and lists each result. You can also call the API from your own script.</p>
           <ButtonLink href="/educators" variant="dark" arrow className="mt-6">For educators</ButtonLink>
         </div>
       </section>
@@ -57,8 +57,8 @@ export default function Page() {
       <section className="mt-12 bg-[#0d1013] py-14">
         <div className="container-page flex flex-col items-center gap-5 text-center">
           <span className="flex size-14 items-center justify-center rounded-full bg-white/10"><ShieldCheck className="size-7 text-green-200" /></span>
-          <h2 className="max-w-[560px] text-headline text-white">{isHosted() ? "The AI scan runs on GPTHero's own detector" : "The AI scan runs on your machine"}</h2>
-          <p className="max-w-[520px] text-body-md text-gray-200">{isHosted() ? "A scan goes to GPTHero's detector on its own server, through the publik API. The plagiarism check also sends short search phrases to public services." : "The engine runs locally and sends no document to an outside service. Only the plagiarism check sends short search phrases to public services."}</p>
+          <h2 className="max-w-[560px] text-headline text-white">{isHosted() ? "The AI scan runs on Inkcheck's own detector" : "The AI scan runs on your machine"}</h2>
+          <p className="max-w-[520px] text-body-md text-gray-200">{isHosted() ? "A scan goes to Inkcheck's detector on its own server, through the publik API. The plagiarism check also sends short search phrases to public services." : "The engine runs locally and sends no document to an outside service. Only the plagiarism check sends short search phrases to public services."}</p>
           <ButtonLink href="/privacy-policy" variant="white">Read the privacy policy</ButtonLink>
         </div>
       </section>

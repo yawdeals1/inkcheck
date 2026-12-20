@@ -4,8 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3100",
-    "build": "next build",
+    "build": "cross-env NODE_OPTIONS=--max-old-space-size=2048 opennextjs-cloudflare build --skipWranglerConfigCheck && node scripts/prune-assets.mjs",
+    "build:next": "node scripts/copy-harper.mjs && next build",
     "start": "next start -p 3100",
+    "preview": "opennextjs-cloudflare preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint ."
   },
@@ -32,14 +34,17 @@
     "recharts": "^3.11.3"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.20.20",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/d3": "^7.4.3",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "cross-env": "^10.1.0",
     "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "wrangler": "4.152.0"
   }
 }

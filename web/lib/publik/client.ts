@@ -33,7 +33,7 @@ declare global {
 }
 
 export const UNREACHABLE = "publik is not reachable. Check your connection.";
-export const SIGN_IN_MESSAGE = "Sign in with publik to use GPTHero.";
+export const SIGN_IN_MESSAGE = "Sign in with publik to use Inkcheck.";
 
 let snap: PublikSnapshot = {
   hosted: false,
@@ -245,9 +245,8 @@ export function handlePublikError(status: number, code: string | undefined, mess
   return false;
 }
 
-/** Sign out of publik in this browser (clears the two cookies). */
+/** Inkcheck: sign out of the Deploro session and go to the sign-in page. */
 export async function signOut(): Promise<void> {
-  await fetch("/api/publik/signout", { method: "POST", credentials: "same-origin" }).catch(() => null);
-  update({ state: "loading" });
-  await refresh();
+  await fetch("/api/auth/signout", { method: "POST", credentials: "same-origin" }).catch(() => null);
+  location.assign("/login");
 }

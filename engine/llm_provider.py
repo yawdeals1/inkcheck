@@ -76,6 +76,38 @@ PUBLIK_TIERS = ("publik-fast", "publik-balanced", "publik-smart")
 # The publik key of the request that is running now (set by the middleware in main.py).
 _REQUEST_KEY: contextvars.ContextVar[str | None] = contextvars.ContextVar("litmus_publik_key", default=None)
 
+# Inkcheck: the OpenCode Go settings of the request that is running now (set by the middleware in main.py from the
+# x-llm-* headers the web app sends): {"key", "model", "api", "base"}. The key is a secret: never log it.
+_REQUEST_LLM: contextvars.ContextVar[dict | None] = contextvars.ContextVar("inkcheck_llm", default=None)
+
+OPENCODE_BASES = {
+    "chat-completions": "https://opencode.ai/inference/go/openai/v1",
+    "messages": "https://opencode.ai/inference/go/anthropic/v1",
+}
+OPENCODE_MIN_TOKENS = 4096   # reasoning models spend output tokens on thinking: a small cap would cut the answer
+OPENCODE_DEFAULT_TOKENS = 8192
+
+
+def set_request_llm(cfg: dict | None) -> contextvars.Token:
+    """Set the OpenCode Go settings of the current request. Give the token to reset_request_llm() at the end."""
+    if cfg:
+        api = cfg.get("api") if cfg.get("api") in OPENCODE_BASES else "chat-completions"
+        base = (cfg.get("base") or "").strip().rstrip("/")
+        if not base.startswith("https://opencode.ai/"):
+            base = OPENCODE_BASES[api]  # only OpenCode's own endpoints: the key never goes anywhere else
+        key, model = (cfg.get("key") or "").strip(), (cfg.get("model") or "").strip()
+        cfg = {"key": key, "model": model, "api": api, "base": base} if key and model else None
+    return _REQUEST_LLM.set(cfg)
+
+
+def reset_request_llm(token: contextvars.Token) -> None:
+    _REQUEST_LLM.reset(token)
+
+
+def request_llm() -> dict | None:
+    """The OpenCode Go settings of the current request, or None. Holds a secret: never log it or return it."""
+    return _REQUEST_LLM.get()
+
 
 def set_request_key(key: str | None) -> contextvars.Token:
     """Set the publik key of the current request. Give the token to reset_request_key() at the end."""
@@ -101,14 +133,17 @@ def _hosted() -> bool:
 
 
 def backend() -> str:
-    """"publik" or "ollama" (read at each call, so a test can change it)."""
+    """"opencode", "publik" or "ollama" (read at each call, so a test can change it)."""
     b = os.environ.get("LITMUS_LLM_BACKEND", "").strip().lower()
-    if b in ("publik", "ollama"):
+    if b in ("opencode", "publik", "ollama"):
         return b
     return "publik" if _hosted() else "ollama"
 
 
 def base_url() -> str:
+    if backend() == "opencode":
+        cfg = request_llm()
+        return cfg["base"] if cfg else OPENCODE_BASES["chat-completions"]
     if backend() == "publik":
         return publik_base()
     return os.environ.get("LITMUS_LLM_URL", DEFAULT_URL).rstrip("/")
@@ -128,6 +163,9 @@ def publik_model(model: str | None = None) -> str:
 
 
 def default_model() -> str:
+    if backend() == "opencode":
+        cfg = request_llm()
+        return cfg["model"] if cfg else "not-configured"
     if backend() == "publik":
         return publik_model()
     return os.environ.get("LITMUS_LLM_MODEL", DEFAULT_MODEL)
@@ -135,6 +173,8 @@ def default_model() -> str:
 
 def served_model(model: str | None = None) -> str:
     """The model name a result reports: the publik tier in the hosted version, else the local model that was asked for."""
+    if backend() == "opencode":
+        return default_model()  # Inkcheck: every call uses the model the person picked
     if backend() == "publik":
         return publik_model(model)
     return model or default_model()
@@ -250,6 +290,8 @@ def chat(
     options      Ollama options, e.g. {"temperature": 0.2, "num_ctx": 8192, "num_predict": 512}
     keep_alive   how long Ollama keeps the model in memory, e.g. "10m" (Ollama only)
     """
+    if backend() == "opencode":
+        return _opencode_chat(messages, json_schema, stream, timeout, options)
     if backend() == "publik":
         return _publik_chat(messages, model, json_schema, stream, timeout, options)
     body = _body(messages, model, json_schema, stream, options, keep_alive)
@@ -553,11 +595,312 @@ def _publik_stream(body: dict, key: str | None, json_schema, timeout: float) -> 
         resp.close()
 
 
+# ---------------------------------------------------------------------------- opencode backend (Inkcheck)
+#
+# OpenCode Go serves each model on ONE wire protocol: OpenAI chat completions or Anthropic messages. The web app
+# reads the protocol of the chosen model from https://opencode.ai/inference/go/v1/models and sends it as x-llm-api.
+
+_NOT_CONFIGURED = "Add your OpenCode Go API key and pick a model in Settings → AI model."
+
+
+def _opencode_error(status: int, raw: bytes, key: str | None, model: str) -> Exception:
+    try:
+        body = json.loads(raw.decode("utf-8", "replace")) or {}
+        err = body.get("error") if isinstance(body, dict) else None
+        if isinstance(err, str):
+            err = {"message": err}
+        if not isinstance(err, dict):
+            err = {"message": body.get("message") if isinstance(body, dict) else ""}
+    except ValueError:
+        err = {"message": raw[:300].decode("utf-8", "replace")}
+    msg = _scrub(err.get("message"), key)
+    if status in (401, 403):
+        return LLMError("llm_key_rejected", "OpenCode Go refused the API key. Check it in Settings → AI model.", 401)
+    if status == 402:
+        return LLMError("llm_quota", msg or "Your OpenCode Go plan has no usage left right now.", 402)
+    if status == 404:
+        return LLMError("llm_model_missing", f"OpenCode Go does not serve the model '{model}'. Pick another in Settings → AI model.",
+                        400, {"model": model})
+    if status == 429:
+        return LLMError("llm_rate_limited",
+                        "OpenCode Go says you hit a usage or rate limit. Wait a bit, or pick another model.", 429)
+    if status in (408,) or status >= 500:
+        return LLMError("llm_unavailable", "OpenCode Go did not answer. Try again in a minute.", 503, {"status": status})
+    if status == 400:
+        return _Refused(msg or "The request was refused.")
+    return LLMError("llm_error", f"OpenCode Go answered with HTTP {status}. {msg}".strip(), 502, {"status": status})
+
+
+def _opencode_open(url: str, body: dict, headers: dict, key: str, model: str, timeout: float):
+    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers, method="POST")
+    try:
+        return urllib.request.urlopen(req, timeout=timeout)
+    except urllib.error.HTTPError as e:
+        raw = e.read()
+        e.close()
+        raise _opencode_error(e.code, raw, key, model) from None
+    except urllib.error.URLError as e:
+        if isinstance(e.reason, (socket.timeout, TimeoutError)):
+            raise LLMError("llm_timeout", f"The language model did not answer within {timeout:.0f} s.", 504) from None
+        raise LLMError("llm_unavailable", "OpenCode Go does not answer. Check the connection.", 503) from None
+    except (socket.timeout, TimeoutError):
+        raise LLMError("llm_timeout", f"The language model did not answer within {timeout:.0f} s.", 504) from None
+    except (ConnectionError, OSError):
+        raise LLMError("llm_unavailable", "OpenCode Go does not answer. Check the connection.", 503) from None
+
+
+def _loose_json(content: str) -> Any:
+    """JSON from a model reply: plain, inside a ``` fence, after a <think> block, or the outermost {...}."""
+    import re as _re
+    text = _re.sub(r"<think>.*?</think>", "", content or "", flags=_re.S | _re.I).strip()
+    try:
+        return json.loads(text)
+    except ValueError:
+        pass
+    m = _re.search(r"```(?:json)?\s*(.*?)```", text, _re.S | _re.I)
+    if m:
+        try:
+            return json.loads(m.group(1).strip())
+        except ValueError:
+            pass
+    for open_c, close_c in (("{", "}"), ("[", "]")):
+        a, b = text.find(open_c), text.rfind(close_c)
+        if a != -1 and b > a:
+            try:
+                return json.loads(text[a:b + 1])
+            except ValueError:
+                continue
+    raise ValueError("no JSON")
+
+
+def _max_tokens(options: dict | None) -> int:
+    n = (options or {}).get("num_predict")
+    return max(int(n), OPENCODE_MIN_TOKENS) if isinstance(n, int) and n > 0 else OPENCODE_DEFAULT_TOKENS
+
+
+def _opencode_chat(messages, json_schema, stream, timeout, options):
+    cfg = request_llm()  # read now, in the request's context: a generator may run later in another thread
+    if not cfg:
+        raise LLMError("llm_not_configured", _NOT_CONFIGURED, 400)
+    if not isinstance(messages, list) or not messages:
+        raise LLMError("invalid_request", "messages must be a non-empty list of {role, content}.", 400)
+    if cfg["api"] == "messages":
+        return _anthropic_chat(cfg, messages, json_schema, stream, timeout, options)
+    return _oai_chat(cfg, messages, json_schema, stream, timeout, options)
+
+
+def _finish(cfg, content, raw, t0, json_schema, usage_in, usage_out, done_reason=None) -> ChatResult:
+    import re as _re
+    content = _re.sub(r"<think>.*?</think>", "", content or "", flags=_re.S | _re.I).strip()
+    result = ChatResult(content=content, model=cfg["model"], done_reason=done_reason, prompt_tokens=usage_in,
+                        output_tokens=usage_out, duration_ms=int((time.monotonic() - t0) * 1000), raw=raw)
+    if json_schema is not None:
+        try:
+            result.data = _loose_json(content)
+        except ValueError:
+            raise LLMError("llm_bad_json", "The language model did not return valid JSON.", 502,
+                           {"content": content[:500]}) from None
+        errs = _schema_errors(result.data, json_schema) if isinstance(json_schema, dict) else []
+        if errs:
+            raise LLMError("llm_bad_json", "The language model returned JSON that does not match the schema.", 502,
+                           {"errors": errs[:10]})
+    return result
+
+
+# --- OpenAI chat completions
+
+def _oai_headers(key: str, stream: bool) -> dict:
+    return {"Content-Type": "application/json", "Authorization": "Bearer " + key,
+            "Accept": "text/event-stream" if stream else "application/json"}
+
+
+def _oai_body(cfg, messages, stream, options) -> dict:
+    body: dict[str, Any] = {"model": cfg["model"], "messages": messages, "stream": bool(stream),
+                            "max_tokens": _max_tokens(options)}
+    opts = options or {}
+    if isinstance(opts.get("temperature"), (int, float)):
+        body["temperature"] = opts["temperature"]
+    if isinstance(opts.get("top_p"), (int, float)):
+        body["top_p"] = opts["top_p"]
+    return body
+
+
+def _oai_json(cfg, body, timeout) -> dict:
+    url = cfg["base"] + "/chat/completions"
+    with _opencode_open(url, body, _oai_headers(cfg["key"], False), cfg["key"], cfg["model"], timeout) as resp:
+        text = resp.read().decode("utf-8", "replace")
+    try:
+        data = json.loads(text)
+    except ValueError:
+        raise LLMError("llm_error", "OpenCode Go sent an answer that is not JSON.", 502) from None
+    if not isinstance(data, dict):
+        raise LLMError("llm_error", "OpenCode Go sent an answer that is not a JSON object.", 502)
+    return data
+
+
+def _oai_chat(cfg, messages, json_schema, stream, timeout, options):
+    body = _oai_body(cfg, messages, stream, options)
+    if json_schema is not None and "temperature" not in body:
+        body["temperature"] = 0
+    if stream:
+        return _oai_stream(cfg, body, json_schema, timeout)
+    t0 = time.monotonic()
+    if json_schema is None:
+        attempts = [body]
+    else:
+        instructed = _with_system(messages, _json_instruction(json_schema))
+        attempts = [
+            dict(body, response_format=_response_format(json_schema)),                # strict schema
+            dict(body, messages=instructed, response_format={"type": "json_object"}),  # JSON mode
+            dict(body, messages=instructed),                                           # instruction only
+        ]
+    raw, last = None, None
+    for attempt in attempts:
+        try:
+            raw = _oai_json(cfg, attempt, timeout)
+            break
+        except _Refused as e:
+            last = e
+    if raw is None:
+        raise LLMError("llm_error", f"OpenCode Go refused the request: {last.message if last else ''}".strip(), 502)
+    choice = (raw.get("choices") or [{}])[0] or {}
+    content = ((choice.get("message") or {}).get("content")) or ""
+    usage = raw.get("usage") or {}
+    return _finish(cfg, content, raw, t0, json_schema, usage.get("prompt_tokens"), usage.get("completion_tokens"),
+                   choice.get("finish_reason"))
+
+
+def _oai_stream(cfg, body, json_schema, timeout) -> Iterator[str]:
+    if json_schema is not None:
+        body = dict(body, messages=_with_system(body["messages"], _json_instruction(json_schema)))
+    url = cfg["base"] + "/chat/completions"
+    try:
+        resp = _opencode_open(url, body, _oai_headers(cfg["key"], True), cfg["key"], cfg["model"], timeout)
+    except _Refused as e:
+        raise LLMError("llm_error", f"OpenCode Go refused the request: {e.message}", 502) from None
+    try:
+        for raw_line in resp:
+            line = raw_line.decode("utf-8", "replace").strip()
+            if not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if data == "[DONE]":
+                break
+            try:
+                part = json.loads(data)
+            except ValueError:
+                continue
+            if isinstance(part, dict) and part.get("error"):
+                e = part["error"] if isinstance(part["error"], dict) else {"message": str(part["error"])}
+                raise LLMError("llm_error", _scrub(e.get("message"), cfg["key"]) or "The language model stopped.", 502)
+            for ch in (part.get("choices") or []) if isinstance(part, dict) else []:
+                piece = ((ch or {}).get("delta") or {}).get("content") or ""
+                if piece:
+                    yield piece
+    except (socket.timeout, TimeoutError):
+        raise LLMError("llm_timeout", f"The language model stopped answering for {timeout:.0f} s.", 504) from None
+    finally:
+        resp.close()
+
+
+# --- Anthropic messages
+
+def _anthropic_headers(key: str, stream: bool) -> dict:
+    return {"Content-Type": "application/json", "x-api-key": key, "Authorization": "Bearer " + key,
+            "anthropic-version": "2023-06-01", "Accept": "text/event-stream" if stream else "application/json"}
+
+
+def _anthropic_body(cfg, messages, stream, options, extra_system: str | None = None) -> dict:
+    system = [str(m.get("content") or "") for m in messages if m.get("role") == "system"]
+    if extra_system:
+        system.append(extra_system)
+    turns: list[dict] = []
+    for m in messages:
+        role = m.get("role")
+        if role == "system":
+            continue
+        role = "assistant" if role == "assistant" else "user"
+        text = str(m.get("content") or "")
+        if turns and turns[-1]["role"] == role:  # the messages API wants user and assistant turns to alternate
+            turns[-1]["content"] += "\n\n" + text
+        else:
+            turns.append({"role": role, "content": text})
+    if not turns or turns[0]["role"] != "user":
+        turns.insert(0, {"role": "user", "content": "(start)"})
+    body: dict[str, Any] = {"model": cfg["model"], "messages": turns, "max_tokens": _max_tokens(options),
+                            "stream": bool(stream)}
+    if system:
+        body["system"] = "\n\n".join(s for s in system if s)
+    opts = options or {}
+    if isinstance(opts.get("temperature"), (int, float)):
+        body["temperature"] = max(0.0, min(1.0, float(opts["temperature"])))
+    return body
+
+
+def _anthropic_chat(cfg, messages, json_schema, stream, timeout, options):
+    extra = _json_instruction(json_schema) if json_schema is not None else None
+    body = _anthropic_body(cfg, messages, stream, options, extra)
+    if json_schema is not None and "temperature" not in body:
+        body["temperature"] = 0
+    url = cfg["base"] + "/messages"
+    if stream:
+        return _anthropic_stream(cfg, url, body, timeout)
+    t0 = time.monotonic()
+    try:
+        with _opencode_open(url, body, _anthropic_headers(cfg["key"], False), cfg["key"], cfg["model"], timeout) as resp:
+            text = resp.read().decode("utf-8", "replace")
+    except _Refused as e:
+        raise LLMError("llm_error", f"OpenCode Go refused the request: {e.message}", 502) from None
+    try:
+        raw = json.loads(text)
+    except ValueError:
+        raise LLMError("llm_error", "OpenCode Go sent an answer that is not JSON.", 502) from None
+    blocks = raw.get("content") if isinstance(raw, dict) else None
+    content = "".join(b.get("text", "") for b in (blocks or []) if isinstance(b, dict) and b.get("type") == "text")
+    usage = raw.get("usage") or {}
+    return _finish(cfg, content, raw, t0, json_schema, usage.get("input_tokens"), usage.get("output_tokens"),
+                   raw.get("stop_reason"))
+
+
+def _anthropic_stream(cfg, url, body, timeout) -> Iterator[str]:
+    try:
+        resp = _opencode_open(url, body, _anthropic_headers(cfg["key"], True), cfg["key"], cfg["model"], timeout)
+    except _Refused as e:
+        raise LLMError("llm_error", f"OpenCode Go refused the request: {e.message}", 502) from None
+    try:
+        for raw_line in resp:
+            line = raw_line.decode("utf-8", "replace").strip()
+            if not line.startswith("data:"):
+                continue
+            try:
+                part = json.loads(line[5:].strip())
+            except ValueError:
+                continue
+            if not isinstance(part, dict):
+                continue
+            kind = part.get("type")
+            if kind == "error":
+                e = part.get("error") if isinstance(part.get("error"), dict) else {"message": str(part.get("error"))}
+                raise LLMError("llm_error", _scrub(e.get("message"), cfg["key"]) or "The language model stopped.", 502)
+            if kind == "content_block_delta":
+                d = part.get("delta") or {}
+                if d.get("type") == "text_delta" and d.get("text"):
+                    yield d["text"]
+            if kind == "message_stop":
+                break
+    except (socket.timeout, TimeoutError):
+        raise LLMError("llm_timeout", f"The language model stopped answering for {timeout:.0f} s.", 504) from None
+    finally:
+        resp.close()
+
+
 # ---------------------------------------------------------------------------- status
 
 
 def models(timeout: float = 5.0) -> list[str]:
     """Names of the installed Ollama models (publik backend: the tier in use). Raises LLMError("llm_unavailable")."""
+    if backend() == "opencode":
+        return [default_model()]
     if backend() == "publik":
         return [publik_model()]
     url = base_url()
@@ -573,6 +916,14 @@ def status(timeout: float = 3.0) -> dict:
     """{"ok", "backend", "url", "default_model", "models", "default_model_installed", "error"} - never raises.
 
     publik backend: no network call. ok = the base URL is set and the current request has a publik key."""
+    if backend() == "opencode":
+        cfg = request_llm()
+        out_oc: dict[str, Any] = {"ok": bool(cfg), "backend": "opencode", "url": base_url(),
+                                  "default_model": default_model(), "models": [default_model()],
+                                  "default_model_installed": bool(cfg)}
+        if not cfg:
+            out_oc["error"] = _NOT_CONFIGURED
+        return out_oc
     if backend() == "publik":
         has_key = bool(request_key())
         out: dict[str, Any] = {"ok": bool(publik_base()) and has_key, "backend": "publik", "url": publik_base(),

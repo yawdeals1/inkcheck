@@ -5,7 +5,7 @@ import { ResearchTables } from "@/components/site-pages/research-tables";
 import data from "@/lib/site-pages/research-data.json";
 import { BENCH } from "@/lib/site-pages/benchmark";
 
-export const metadata: Metadata = { title: "Research", description: "The open GPTHero benchmark: 12 detectors, 20 language models, 14 text types." };
+export const metadata: Metadata = { title: "Research", description: "The open Inkcheck benchmark: 12 detectors, 20 language models, 14 text types." };
 
 const V = data.detectors.find((d) => d.name === "Vanguard")!;
 const REWRITE = (data.tprByStyle as Record<string, (number | null)[]>).rewrite[1];
@@ -85,7 +85,7 @@ export default function Page() {
             <li>Vanguard is the strongest open detector in this test, at AUROC {V.auroc.toFixed(3)} and {V.tpr1}% of AI texts found at 1% false positives.</li>
             <li>Rewritten text is the weak spot. When a model paraphrases human text, Vanguard finds {REWRITE}% at the same false-positive rate.</li>
             <li>Formal native-English essays and poetry produce the most false alarms at the strict threshold ({pct(BENCH.strictFpr("essays_native"))} and {pct(BENCH.strictFpr("poetry"))}).</li>
-            <li>At the default threshold, Vanguard flags {V.defFpr}% of human texts. GPTHero uses a calibrated map and a mixed class to lower the harm of this.</li>
+            <li>At the default threshold, Vanguard flags {V.defFpr}% of human texts. Inkcheck uses a calibrated map and a mixed class to lower the harm of this.</li>
             <li>The weakest model for Vanguard is {V.weakest}, at {pct(BENCH.weakestTpr1)} found at 1% false positives.</li>
           </ul>
         </div>
@@ -94,7 +94,7 @@ export default function Page() {
           <p className="mt-4 text-body-md text-muted">Human texts come from 14 text types (news, wiki, abstracts, fiction, forum posts, emails, essays by native and second-language writers, and more). AI texts were written by {data.counts.models} models in six prompt styles: plain, persona, casual, humanlike, continue and rewrite. Every detector scored every text. We fixed one threshold per detector so that 1% of human texts are flagged, and counted the AI texts above it.</p>
           <p className="mt-3 text-body-md text-muted">The test scripts and the raw texts are not public yet. The numbers on this page come from the summary file of the run (<code className="font-mono text-[13px]">results/analysis-final.txt</code>).</p>
           <CodeCard className="mt-4" label="citation">{`@misc{gpthero-benchmark-2026,
-  title  = {GPTHero open benchmark of AI-text detectors},
+  title  = {Inkcheck open benchmark of AI-text detectors},
   year   = {2026},
   note   = {12 detectors, 20 language models, 14 text types}
 }`}</CodeCard>

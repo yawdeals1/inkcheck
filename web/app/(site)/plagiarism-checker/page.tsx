@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 const STEPS = [
   {
     n: "01",
-    title: "Add your text to the GPTHero checker",
+    title: "Add your text to the Inkcheck checker",
     text: "Paste the text or upload a file. Then click the check button to look for matching text.",
     media: <StepPasteMockup />,
   },
@@ -77,23 +77,23 @@ const TOOLS = [
 const FAQ = [
   {
     q: "What does a plagiarism checker do?",
-    a: "A plagiarism checker compares a text with other texts. GPTHero searches the web, an online encyclopedia and research abstracts for phrases from your text. Then it aligns your text with each page it finds and marks the passages that are the same.",
+    a: "A plagiarism checker compares a text with other texts. Inkcheck searches the web, an online encyclopedia and research abstracts for phrases from your text. Then it aligns your text with each page it finds and marks the passages that are the same.",
   },
   {
-    q: "How accurate is the GPTHero plagiarism checker?",
-    a: "GPTHero marks a passage only when the words in your text and the words in the source are the same or almost the same. It finds copied text well. It finds close paraphrases less often, and it cannot see pages that a web search does not return, such as private documents or paid journals.",
+    q: "How accurate is the Inkcheck plagiarism checker?",
+    a: "Inkcheck marks a passage only when the words in your text and the words in the source are the same or almost the same. It finds copied text well. It finds close paraphrases less often, and it cannot see pages that a web search does not return, such as private documents or paid journals.",
   },
   {
     q: "Is the plagiarism checker free?",
-    a: (isHosted() ? "The search itself is free: the checker uses free public search and free public indexes. In this hosted version, you sign in with publik to use it." : "Yes. GPTHero is open source and runs on your own computer or server. The checker uses free public search and free public indexes. It does not need an account or an API key."),
+    a: (isHosted() ? "The search itself is free: the checker uses free public search and free public indexes. In this hosted version, you sign in with publik to use it." : "Yes. Inkcheck is open source and runs on your own computer or server. The checker uses free public search and free public indexes. It does not need an account or an API key."),
   },
   {
     q: "How do I check a text for plagiarism?",
     a: "Paste your text in the box above or upload a file, then click \"Check for plagiarism\". The check reads the matching pages, so it can take up to a minute. The result shows the score, the matched passages and the sources.",
   },
   {
-    q: "Which sources does GPTHero compare my text with?",
-    a: "GPTHero compares your text with public web pages, encyclopedia articles and research paper abstracts. Each source card shows the page title, the address and the matched words.",
+    q: "Which sources does Inkcheck compare my text with?",
+    a: "Inkcheck compares your text with public web pages, encyclopedia articles and research paper abstracts. Each source card shows the page title, the address and the matched words.",
   },
   {
     q: "Is text from an AI tool plagiarism?",
@@ -120,7 +120,7 @@ export default function Page() {
               <br className="hidden md:block" /> Checker
             </h1>
             <p className="mt-6 text-[15px] leading-6 text-ink md:mt-8 md:text-[16px]">
-              Find copied text in seconds. The free GPTHero checker compares essays, reports and articles with sources
+              Find copied text in seconds. The free Inkcheck checker compares essays, reports and articles with sources
               online, marks each matching passage, and shows a clear similarity score with links to the sources.
             </p>
           </div>
@@ -160,7 +160,7 @@ export default function Page() {
               work without clear credit to the source, with or without that person&rsquo;s consent.&rdquo;
             </p>
             <p className="mt-4">
-              The GPTHero plagiarism checker shows how much of your text is original, which passages also appear online,
+              The Inkcheck plagiarism checker shows how much of your text is original, which passages also appear online,
               and on which pages they appear.
             </p>
           </div>
@@ -222,7 +222,7 @@ export default function Page() {
       <div className="border-t border-line bg-[#FBF7F5]">
         <FaqBlock
           title="Plagiarism checker FAQ"
-          lead="Answers about how the GPTHero plagiarism checker works and how to read the result."
+          lead="Answers about how the Inkcheck plagiarism checker works and how to read the result."
           items={FAQ}
         />
       </div>

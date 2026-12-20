@@ -48,7 +48,7 @@ const TINTS: Record<string, string> = {
   Custom: "#EDE3F6",
 };
 
-/** Round tile with the reviewer's icon (GPTHero uses icons, not portraits). */
+/** Round tile with the reviewer's icon (Inkcheck uses icons, not portraits). */
 export function ReviewerIcon({ reviewer, size = 40, className }: { reviewer: Pick<Reviewer, "icon" | "category">; size?: number; className?: string }) {
   const Icon = ICONS[reviewer.icon ?? ""] ?? Sparkles;
   return (

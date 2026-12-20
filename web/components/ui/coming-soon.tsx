@@ -3,7 +3,7 @@ import { Clock } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /**
- * Neutral "coming soon" panel. Use it only for a feature that GPTHero does not
+ * Neutral "coming soon" panel. Use it only for a feature that Inkcheck does not
  * have yet (rule: never leave an unmarked placeholder).
  */
 export function ComingSoon({

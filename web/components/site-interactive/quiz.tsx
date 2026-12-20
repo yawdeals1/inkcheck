@@ -107,7 +107,7 @@ export function Quiz() {
                 <Award className="mx-auto size-10 text-emerald-700" />
                 <p className="mt-2 text-xs uppercase tracking-[0.2em] text-gray-500">Certificate of completion</p>
                 <p className="mt-4 text-3xl font-bold">{name || "Your name"}</p>
-                <p className="mt-3 text-sm text-gray-600">completed the GPTHero walkthrough &quot;How AI detection works&quot; with a score of {score} out of {QUESTIONS.length}.</p>
+                <p className="mt-3 text-sm text-gray-600">completed the Inkcheck walkthrough &quot;How AI detection works&quot; with a score of {score} out of {QUESTIONS.length}.</p>
                 <p className="mt-4 text-xs text-gray-500">{new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</p>
               </div>
               <button onClick={() => window.print()} className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-medium text-gray-900 hover:bg-gray-200">

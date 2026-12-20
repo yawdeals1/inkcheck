@@ -37,14 +37,19 @@ class PublikKeyMiddleware:
         if scope.get("type") != "http":
             return await self.app(scope, receive, send)
         key = None
+        llm: dict[str, str] = {}
         for name, value in scope.get("headers") or []:
             if name == b"x-publik-key":
                 key = value.decode("latin-1")
-                break
+            elif name in (b"x-llm-key", b"x-llm-model", b"x-llm-api", b"x-llm-base"):
+                # Inkcheck: the person's OpenCode Go settings, sent by the web app (never by a browser)
+                llm[name.decode()[6:]] = value.decode("latin-1")
         token = llm_provider.set_request_key(key)
+        llm_token = llm_provider.set_request_llm(llm or None)
         try:
             await self.app(scope, receive, send)
         finally:
+            llm_provider.reset_request_llm(llm_token)
             llm_provider.reset_request_key(token)
 
 

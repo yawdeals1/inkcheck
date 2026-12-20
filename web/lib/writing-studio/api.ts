@@ -59,7 +59,7 @@ async function post(path: string, json: unknown, signal?: AbortSignal): Promise<
     });
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
-    throw new EngineError(0, "network_error", "GPTHero could not reach the engine.");
+    throw new EngineError(0, "network_error", "Inkcheck could not reach the engine.");
   }
   if (!res.ok) throw await errorFrom(res);
   return res;
@@ -69,22 +69,24 @@ async function post(path: string, json: unknown, signal?: AbortSignal): Promise<
 export function studioError(e: unknown): string {
   if (e instanceof EngineError) {
     switch (e.code) {
+      // Inkcheck: the language model is the person's OpenCode Go model (Settings → AI model).
+      case "llm_not_configured":
+        return "Add your OpenCode Go API key and pick a model in Settings → AI model.";
+      case "llm_key_rejected":
+        return "OpenCode Go refused your API key. Check it in Settings → AI model.";
+      case "llm_rate_limited":
+      case "llm_quota":
+        return e.message || "OpenCode Go says you hit a usage limit. Wait a bit, or pick another model.";
       case "llm_unavailable":
-        return isHostedClient()
-          ? "The language model service did not answer. Try again in a minute."
-          : "The local language model (Ollama) is not running. Start Ollama and try again.";
+        return "OpenCode Go did not answer. Try again in a minute.";
       case "llm_model_missing":
-        return "The local model is not installed. Run: ollama pull qwen2.5:7b";
+        return e.message || "OpenCode Go does not serve that model any more. Pick another in Settings → AI model.";
       case "llm_timeout":
-        return isHostedClient()
-          ? "The language model took too long to answer. Try a shorter text."
-          : "The local model took too long to answer. Try a shorter text.";
+        return "The language model took too long to answer. Try a shorter text or a faster model.";
       case "llm_bad_json":
-        return isHostedClient()
-          ? "The language model returned an answer that GPTHero could not read. Try again."
-          : "The local model returned an answer that GPTHero could not read. Try again.";
+        return "The language model returned an answer that Inkcheck could not read. Try again, or pick another model.";
       case "engine_unreachable":
-        return isHostedClient() ? e.message : "The GPTHero engine is not running. Start it with engine/run.sh.";
+        return e.message;
       case "text_too_short":
         return "Enter at least 250 characters.";
       default:

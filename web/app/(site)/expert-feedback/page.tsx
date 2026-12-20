@@ -24,7 +24,7 @@ const LIBRARY = [
 const FAQ = [
   {
     q: "What is Expert Feedback and how does it work?",
-    a: "You pick a reviewer template (or build your own) and paste a draft. A language model on the GPTHero server reads the draft with the template's rubric. It scores each criterion, quotes the sentences it comments on and lists the next steps.",
+    a: "You pick a reviewer template (or build your own) and paste a draft. A language model on the Inkcheck server reads the draft with the template's rubric. It scores each criterion, quotes the sentences it comments on and lists the next steps.",
   },
   {
     q: "How is this different from a grammar check?",
@@ -32,7 +32,7 @@ const FAQ = [
   },
   {
     q: "Who wrote the templates?",
-    a: "The GPTHero project wrote them as plain rubrics for common document types. They describe a kind of document, not a person. You can read every criterion before you use a template, and change it in your own reviewer.",
+    a: "The Inkcheck project wrote them as plain rubrics for common document types. They describe a kind of document, not a person. You can read every criterion before you use a template, and change it in your own reviewer.",
   },
   {
     q: "How is the feedback structured?",
@@ -44,7 +44,7 @@ const FAQ = [
   },
   {
     q: "Is my writing kept private?",
-    a: (isHosted() ? "The model is reached through the publik API. Your text goes to the language model providers that publik uses. Saved custom reviewers stay on GPTHero's server for a while." : "The model runs with Ollama on the same computer as the GPTHero engine. Your text is not sent to an outside service. Saved custom reviewers stay in the local engine database."),
+    a: (isHosted() ? "The model is reached through the publik API. Your text goes to the language model providers that publik uses. Saved custom reviewers stay on Inkcheck's server for a while." : "The model runs with Ollama on the same computer as the Inkcheck engine. Your text is not sent to an outside service. Saved custom reviewers stay in the local engine database."),
   },
   {
     q: "How accurate are the scores?",

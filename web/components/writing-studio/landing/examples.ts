@@ -28,7 +28,7 @@ Now, when I face a difficult problem in school or in life, I think about that sh
   },
 ];
 
-/** Drafts in the style that language models often produce (written for GPTHero), for the AI vocabulary card. */
+/** Drafts in the style that language models often produce (written for Inkcheck), for the AI vocabulary card. */
 export const VOCAB_EXAMPLES: StudioExample[] = [
   {
     key: "product-update",
@@ -52,7 +52,7 @@ In conclusion, the printing press was not merely a tool but a transformative for
   },
 ];
 
-/** Drafts for the expert feedback card (written for GPTHero). */
+/** Drafts for the expert feedback card (written for Inkcheck). */
 export const FEEDBACK_EXAMPLES: StudioExample[] = [
   {
     key: "cover-letter",

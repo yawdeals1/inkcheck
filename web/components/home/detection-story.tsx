@@ -76,7 +76,7 @@ const STEPS = [
     title: "Draw the line",
     body: [
       "Everything left of the boundary counts as human, everything right as AI. Drag the line and watch the two kinds of error trade places.",
-      "GPTHero places its line so that wrongly flagging a person stays rare, even if that means missing some AI text.",
+      "Inkcheck places its line so that wrongly flagging a person stays rare, even if that means missing some AI text.",
     ],
   },
 ];
@@ -287,7 +287,7 @@ export function DetectionStory() {
           How AI detection works
         </h2>
         <p className="max-w-[580px] text-body-lg text-muted md:text-body-xl">
-          The ideas behind the GPTHero detector in three steps, from raw writing samples to the line that separates human from AI.
+          The ideas behind the Inkcheck detector in three steps, from raw writing samples to the line that separates human from AI.
         </p>
       </div>
 

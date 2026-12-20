@@ -12,7 +12,7 @@ export default function Page() {
     <>
       <AudiencePage a={EDUCATORS} />
       <IntegrationTiles />
-      <CtaBand title="Ready to bring GPTHero to your school?" heading="Run one server for everyone" text="One computer runs the engine. Teachers open the web app from the school network." cta={{ label: "Get the code", href: REPO_URL }} />
+      <CtaBand title="Ready to bring Inkcheck to your school?" heading="Run one server for everyone" text="One computer runs the engine. Teachers open the web app from the school network." cta={{ label: "Get the code", href: REPO_URL }} />
     </>
   );
 }

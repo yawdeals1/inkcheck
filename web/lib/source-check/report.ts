@@ -7,7 +7,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 export function plagiarismReport(text: string, d: PlagiarismResult): string {
   const out: string[] = [];
-  out.push("GPTHero plagiarism report", `Date: ${today()}`, "");
+  out.push("Inkcheck plagiarism report", `Date: ${today()}`, "");
   out.push(`Similarity: ${pct(d.similarity)} (${d.matched_words} of ${d.total_words} words matched online sources)`, "");
   if (d.sources.length) {
     out.push("Sources");

@@ -152,7 +152,7 @@ export function LiveTool() {
             <div className="text-[13px] leading-5 text-ink" data-testid="verdict">
               {doc ? (
                 <>
-                  GPTHero is <b>{doc.confidence === "high" ? "highly confident" : doc.confidence === "moderate" ? "fairly confident" : "unsure"}</b> this text is{" "}
+                  Inkcheck is <b>{doc.confidence === "high" ? "highly confident" : doc.confidence === "moderate" ? "fairly confident" : "unsure"}</b> this text is{" "}
                   {cls === "mixed" ? "partly AI" : cls === "ai" ? "AI generated" : "human"}.
                 </>
               ) : (
@@ -219,7 +219,7 @@ function Picker({ onPick, fileRef, error }: { onPick: (s: LiveSource, f?: File) 
           }}
         />
         <p className="mt-3 px-1 text-xs leading-5 text-muted">
-          The speech model (about 40 MB) downloads once from Hugging Face, and its runtime from the jsDelivr CDN. {isHostedClient() ? "Your audio stays in this browser: the browser turns speech into text, and only the transcript goes to GPTHero's detector through publik." : "Your audio stays on this computer: the browser turns speech into text, and only the transcript goes to your local GPTHero engine."}
+          The speech model (about 40 MB) downloads once from Hugging Face, and its runtime from the jsDelivr CDN. {isHostedClient() ? "Your audio stays in this browser: the browser turns speech into text, and only the transcript goes to Inkcheck's detector through publik." : "Your audio stays on this computer: the browser turns speech into text, and only the transcript goes to your local Inkcheck engine."}
         </p>
       </div>
       {error && <p className="mt-3 text-sm text-red-500" role="alert">{error}</p>}

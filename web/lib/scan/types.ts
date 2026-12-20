@@ -1,4 +1,4 @@
-// Types for the GPTHero engine JSON (docs/ENGINE.md). Shared by the scanner,
+// Types for the Inkcheck engine JSON (docs/ENGINE.md). Shared by the scanner,
 // the result view and the package agents. Read-only for packages.
 
 export type DocClass = "human" | "mixed" | "ai";

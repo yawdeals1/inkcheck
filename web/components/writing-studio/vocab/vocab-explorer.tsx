@@ -11,7 +11,7 @@ const BANDS: VocabBand[] = ["Very high", "High", "Moderate", "Low"];
 const PAGE = 25;
 
 const SOURCE_SHORT: Record<string, string> = {
-  "litmus-bench": "GPTHero data",
+  "litmus-bench": "Inkcheck data",
   "excess-words": "Excess words",
   "antislop-words": "Antislop words",
   "antislop-phrases": "Antislop phrases",

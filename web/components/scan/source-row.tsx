@@ -175,7 +175,7 @@ export function SourceRow({
   const step = state.step;
   const help =
     consent.scope === "train"
-      ? "Your answer and this text go to GPTHero's training store on this computer. It does not change the result."
+      ? "Your answer and this text go to Inkcheck's training store on this computer. It does not change the result."
       : "Your answer stays on this computer. It does not change the result.";
 
   return (

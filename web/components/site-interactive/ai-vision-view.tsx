@@ -70,7 +70,7 @@ export function AiVisionView({ data }: { data: Loaded }) {
           of {source === "all" ? "sampled posts are" : `sampled ${SOURCE_NAME[source]} posts are`} AI.
         </h1>
         <p className="mx-auto mt-5 max-w-[600px] text-[18px] leading-6 text-muted">
-          GPTHero scores a small stream of new public posts with its open detector. The numbers come from a small sample of{" "}
+          Inkcheck scores a small stream of new public posts with its open detector. The numbers come from a small sample of{" "}
           {s.total.scanned.toLocaleString("en-US")} posts, not a census.
           {mode === "snapshot" ? " You see the saved snapshot, because the live sampler is not running." : ""}
         </p>
@@ -103,7 +103,7 @@ export function AiVisionView({ data }: { data: Loaded }) {
       {/* numbers */}
       <section className="container-page mt-20 py-12">
         <h2 className="text-center text-[30px] font-bold leading-9 text-ink">What the sample shows</h2>
-        <p className="mx-auto mt-3 max-w-[560px] text-center text-muted">Counts come from the sampler running on this GPTHero install. Nothing is estimated for other sites.</p>
+        <p className="mx-auto mt-3 max-w-[560px] text-center text-muted">Counts come from the sampler running on this Inkcheck install. Nothing is estimated for other sites.</p>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {[
             ["Texts scanned", s.total.scanned.toLocaleString(), "text-ink"],

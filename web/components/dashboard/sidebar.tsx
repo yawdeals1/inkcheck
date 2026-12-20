@@ -74,7 +74,7 @@ export function Sidebar() {
         )}
       >
         <div className="flex h-full w-[72px] flex-col items-center gap-1 overflow-y-auto py-1 scrollbar-none sm:gap-2">
-          <Link href="/" aria-label="GPTHero home" className="flex h-16 w-[72px] items-center justify-center">
+          <Link href="/" aria-label="Inkcheck home" className="flex h-16 w-[72px] items-center justify-center">
             <span className="flex rounded-[20px] p-3 transition-colors hover:bg-black/5">
               <GPTHeroMark className="size-8" />
             </span>

@@ -296,7 +296,7 @@ export class LiveSession {
   /** Scan the whole transcript. Calls are serialised. */
   scan(): Promise<void> {
     if (this.state.chars < MIN_CHARS) {
-      this.set({ notice: `GPTHero needs at least ${MIN_CHARS} characters of speech to scan. ${this.state.chars} so far.` });
+      this.set({ notice: `Inkcheck needs at least ${MIN_CHARS} characters of speech to scan. ${this.state.chars} so far.` });
       return Promise.resolve();
     }
     this.scanQueue = this.scanQueue.then(async () => {

@@ -6,7 +6,7 @@ import { BUG_REPORT_URL } from "@/components/site/nav";
 /** FAQBlock (shared): title and lead on the left, accordion on the right. */
 export function FaqBlock({
   title = "FAQ",
-  lead = "Answers about GPTHero, the detector behind it, and its limits.",
+  lead = "Answers about Inkcheck, the detector behind it, and its limits.",
   items,
   big = true,
 }: {

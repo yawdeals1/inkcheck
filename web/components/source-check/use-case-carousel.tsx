@@ -10,13 +10,13 @@ const ITEMS = [
   {
     who: "Students",
     ctx: "Revising a draft",
-    text: "Scan your draft. If GPTHero finds AI writing, use the Humanizer to get a rewrite, then read it and change what does not sound like you. Follow the rules of your school about AI tools.",
+    text: "Scan your draft. If Inkcheck finds AI writing, use the Humanizer to get a rewrite, then read it and change what does not sound like you. Follow the rules of your school about AI tools.",
     icon: GraduationCap,
   },
   {
     who: "Writers",
     ctx: "Editing a first draft",
-    text: "Use the Humanizer on a rough draft that an AI tool helped with. GPTHero rewrites the text, scans it again and shows the new result. You decide which parts to keep.",
+    text: "Use the Humanizer on a rough draft that an AI tool helped with. Inkcheck rewrites the text, scans it again and shows the new result. You decide which parts to keep.",
     icon: BookMarked,
   },
   {

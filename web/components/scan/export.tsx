@@ -13,7 +13,7 @@ export function reportText(text: string, result: DetectResult): string {
   const v = verdictFor(result);
   const pc = classPercents(d.class_probabilities);
   const lines = [
-    "GPTHero AI scan",
+    "Inkcheck AI scan",
     `Date: ${new Date().toISOString().slice(0, 16).replace("T", " ")}`,
     `Verdict: ${v.confidence === "uncertain" ? v.lead : `We are ${v.lead} ${v.before} ${v.phrase}`}`,
     `Chance the entire text is: AI ${pc.ai}% · Mixed ${pc.mixed}% · Human ${pc.human}%`,
@@ -22,7 +22,7 @@ export function reportText(text: string, result: DetectResult): string {
     "Sentences (P(AI) in context):",
     ...(result.sentences || []).map((s) => `[${String(pct(s.ai_probability)).padStart(3)}%]${s.highlight ? " *" : "  "} ${s.text}`),
     "",
-    `* = highlighted as likely AI. Scores come from the open Vanguard model, run ${isHostedClient() ? "by GPTHero through publik" : "locally by GPTHero"}.`,
+    `* = highlighted as likely AI. Scores come from the open Vanguard model, run ${isHostedClient() ? "by Inkcheck through publik" : "locally by Inkcheck"}.`,
     "",
     "--- Text ---",
     text,
@@ -54,7 +54,7 @@ export function ExportMenu({ text, result }: { text: string; result: DetectResul
   const copySummary = async () => {
     const d = result.document;
     const pc = classPercents(d.class_probabilities);
-    const summary = `GPTHero scan: ${d.class === "ai" ? "AI" : d.class === "mixed" ? "Mixed" : "Human"} (${d.confidence} confidence). AI ${pc.ai}% · Mixed ${pc.mixed}% · Human ${pc.human}%. ${result.stats?.words ?? ""} words.`;
+    const summary = `Inkcheck scan: ${d.class === "ai" ? "AI" : d.class === "mixed" ? "Mixed" : "Human"} (${d.confidence} confidence). AI ${pc.ai}% · Mixed ${pc.mixed}% · Human ${pc.human}%. ${result.stats?.words ?? ""} words.`;
     try {
       await navigator.clipboard.writeText(summary);
       toast({ kind: "success", message: "Summary copied." });

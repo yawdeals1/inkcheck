@@ -1,7 +1,6 @@
-import { SubscriptionSettings } from "@/components/dashboard/settings-subscription";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Free and open source" };
-
+// Inkcheck has no plans: the old subscription page now points at the AI model settings.
 export default function Page() {
-  return <SubscriptionSettings />;
+  redirect("/dashboard/settings/ai");
 }

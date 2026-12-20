@@ -11,7 +11,7 @@ const TILES = [
 
 /** IntegrationTiles block (ui-spec.md (c), shared). */
 export function IntegrationTiles({
-  title = "Use GPTHero with your files and the local API",
+  title = "Use Inkcheck with your files and the local API",
   allLink = true,
 }: {
   title?: string;

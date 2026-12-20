@@ -133,7 +133,7 @@ export function typingScore(ev: ReplayEvent[], typedChars: number, deletedChars:
       detail:
         outsideChars > 0 && typedShare < 0.2
           ? "Most of the text arrived by paste, upload or as starting text. Type in the editor to build a typing record."
-          : "The typing analysis needs at least a few sentences typed in the GPTHero editor.",
+          : "The typing analysis needs at least a few sentences typed in the Inkcheck editor.",
       factors: [],
     };
   }

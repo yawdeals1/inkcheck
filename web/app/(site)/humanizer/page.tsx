@@ -10,17 +10,17 @@ import { UseCaseCarousel } from "@/components/source-check/use-case-carousel";
 export const metadata: Metadata = {
   title: "Humanizer",
   description:
-    "Scan a text. If GPTHero finds AI writing, press Humanize this text. GPTHero rewrites the text so that it reads like a person wrote it, then scans it again and shows the new result.",
+    "Scan a text. If Inkcheck finds AI writing, press Humanize this text. Inkcheck rewrites the text so that it reads like a person wrote it, then scans it again and shows the new result.",
 };
 
 const FAQ = [
   {
-    q: "What does the GPTHero Humanizer do?",
-    a: "The Humanizer rewrites a text so that it reads like a person wrote it. It keeps the meaning of the text. After the rewrite, GPTHero scans the new text again and shows you the new result.",
+    q: "What does the Inkcheck Humanizer do?",
+    a: "The Humanizer rewrites a text so that it reads like a person wrote it. It keeps the meaning of the text. After the rewrite, Inkcheck scans the new text again and shows you the new result.",
   },
   {
     q: "How do I use the Humanizer?",
-    a: "Paste a text in the box at the top of this page and click Scan. If GPTHero finds AI writing in the text, press \"Humanize this text\" in the result. GPTHero then rewrites the text and scans it again.",
+    a: "Paste a text in the box at the top of this page and click Scan. If Inkcheck finds AI writing in the text, press \"Humanize this text\" in the result. Inkcheck then rewrites the text and scans it again.",
   },
   {
     q: "Does the meaning of my text stay the same?",
@@ -28,11 +28,11 @@ const FAQ = [
   },
   {
     q: "Does the Humanizer change the result of the AI detector?",
-    a: "The new text gets a new scan, and the new result can be lower or higher than the first one. GPTHero shows you the new result as it is. A scan is an estimate, not a proof of who wrote a text.",
+    a: "The new text gets a new scan, and the new result can be lower or higher than the first one. Inkcheck shows you the new result as it is. A scan is an estimate, not a proof of who wrote a text.",
   },
   {
     q: "Do I have to scan the text first?",
-    a: "Yes. The scan comes first, because the Humanizer works on the text that GPTHero scanned. The scan button on this page runs the same AI detection as on the home page.",
+    a: "Yes. The scan comes first, because the Humanizer works on the text that Inkcheck scanned. The scan button on this page runs the same AI detection as on the home page.",
   },
   {
     q: "Which rules apply to the text that I submit?",
@@ -59,7 +59,7 @@ export default function Page() {
               <span className="block font-semibold">for Natural Writing.</span>
             </h1>
             <p className="mt-10 hidden max-w-[590px] text-[16px] leading-6 text-muted sm:block">
-              Scan a text. If GPTHero finds AI writing, press &quot;Humanize this text&quot;. GPTHero rewrites the text so that it
+              Scan a text. If Inkcheck finds AI writing, press &quot;Humanize this text&quot;. Inkcheck rewrites the text so that it
               reads like a person wrote it, then scans it again and shows the new result.
             </p>
           </div>
@@ -77,7 +77,7 @@ export default function Page() {
                 Humanizer - Rewrite AI Text in a Natural Voice
               </span>
             }
-            text="GPTHero scans your text first. When it finds AI writing, the Humanizer rewrites the text and keeps the meaning. GPTHero then scans the new text and shows the new result next to your scan. Read the result before you use it."
+            text="Inkcheck scans your text first. When it finds AI writing, the Humanizer rewrites the text and keeps the meaning. Inkcheck then scans the new text and shows the new result next to your scan. Read the result before you use it."
             cta={{ label: "Try today", href: "/" }}
             media={<AiHighlightMockup />}
           />
@@ -93,7 +93,7 @@ export default function Page() {
           title={
             <>
               General FAQs
-              <br className="hidden md:block" /> about the GPTHero
+              <br className="hidden md:block" /> about the Inkcheck
               <br className="hidden md:block" /> Humanizer
             </>
           }

@@ -21,15 +21,15 @@ export const STUDENTS: Audience = {
   lead: "See which sentences read as machine-written, fix them in your own voice, and keep a replay that shows how you wrote the draft.",
   cta: { label: "Start for free", href: "/" }, hero: hero(GraduationCap),
   letter: { title: "Our commitment to students", paras: [
-    "A detector should help you write, not catch you out. GPTHero shows its reasoning sentence by sentence, and it tells you when it is unsure.",
-    (isHosted() ? "A scan sends your draft to GPTHero's detector through the publik API. Nobody else sees a scan. The plagiarism and source checks also send short search phrases to public services." : "The AI scan keeps your drafts on your own computer. There is no account and nobody else sees a scan. Only the plagiarism and source checks send short search phrases to public services."),
-    "We publish the benchmark with its weak spots, so you know when a score can be wrong."], sign: "The GPTHero maintainers" },
+    "A detector should help you write, not catch you out. Inkcheck shows its reasoning sentence by sentence, and it tells you when it is unsure.",
+    (isHosted() ? "A scan sends your draft to Inkcheck's detector through the publik API. Nobody else sees a scan. The plagiarism and source checks also send short search phrases to public services." : "The AI scan keeps your drafts on your own computer. There is no account and nobody else sees a scan. Only the plagiarism and source checks send short search phrases to public services."),
+    "We publish the benchmark with its weak spots, so you know when a score can be wrong."], sign: "The Inkcheck maintainers" },
   rows: [
     { title: "See what a reader would flag", text: "Paste an essay and get a verdict with highlights on the sentences that look generated. Rewrite them and scan again.", cta: { label: "Scan a draft", href: "/" }, mock: "scan" },
     { title: "Learn the words that give AI away", text: "The vocabulary view lists phrases that models use far more often than people, so you can swap them for plain words.", cta: { label: "Open AI vocabulary", href: "/ai-vocabulary" }, mock: "words" },
     { title: "Prove how you wrote it", text: "Writing replay records the typing history of a document. Share it when someone doubts your work.", cta: { label: "See writing replay", href: "/authorship" }, mock: "replay" },
   ],
-  scenariosTitle: "How students use GPTHero",
+  scenariosTitle: "How students use Inkcheck",
   scenarios: [
     { title: "Before submitting", text: "Run the final draft once and rewrite any highlighted paragraph that does not sound like you." },
     { title: "After a false flag", text: "Open the replay and the scan history to show the steps that led to the text." },
@@ -40,20 +40,20 @@ export const STUDENTS: Audience = {
   faq: [
     ...SHORT_FAQ(["what-is-litmus", "accuracy", "false-positives", "paraphrase", "privacy", "cost"]),
     { q: "What should I do if a part of my work is flagged?", a: "Read the highlighted sentences, rewrite them in your own words, and scan again. Keep your drafts and your replay as a record of how the work grew." },
-    { q: "Does GPTHero work on my phone?", a: "The web app works in a phone browser when your phone can reach the computer that runs GPTHero." },
+    { q: "Does Inkcheck work on my phone?", a: "The web app works in a phone browser when your phone can reach the computer that runs Inkcheck." },
   ],
 };
 
 export const WRITERS: Audience = {
   eyebrow: "For writers", title: "Keep your voice. Find the parts that sound like a machine.",
-  lead: "GPTHero marks AI-like passages in your drafts, lists overused AI words, and gives you a replay as proof that you wrote the piece.",
+  lead: "Inkcheck marks AI-like passages in your drafts, lists overused AI words, and gives you a replay as proof that you wrote the piece.",
   cta: { label: "Scan a draft", href: "/" }, hero: hero(PenLine),
   rows: [
     { title: "Sentence-level highlights", text: "Each sentence gets its own score. Spot the paragraph where a tool or an editor changed your tone.", cta: { label: "Try the scanner", href: "/" }, mock: "scan" },
     { title: "A list of tell-tale words", text: "See the words and phrases that appear far more often in model output, with counts per 1,000 words.", cta: { label: "AI vocabulary", href: "/ai-vocabulary" }, mock: "words" },
     { title: "A record of your process", text: "Replay shows the draft as it grew. Send it to a client or an editor next to the final file.", cta: { label: "Writing replay", href: "/authorship" }, mock: "replay" },
   ],
-  scenariosTitle: "How writers use GPTHero",
+  scenariosTitle: "How writers use Inkcheck",
   scenarios: [
     { title: "Freelance delivery", text: "Attach a scan and a replay to each article you deliver." },
     { title: "Editing a guest post", text: "Scan the submission and ask the author about the highlighted parts." },
@@ -69,11 +69,11 @@ export const RECRUITERS: Audience = {
   lead: "Scan cover letters, written tests and work samples in batches, sort them by AI probability, and read the highlights before you decide.",
   cta: { label: "Scan a letter", href: "/" }, second: { label: "Read the API docs", href: "/developers" }, hero: hero(Briefcase),
   rows: [
-    { title: "Batch scans", text: "Upload many files at once in the dashboard. GPTHero scans them one by one and gives one verdict per file, ready to sort.", cta: { label: "Open the dashboard", href: "/dashboard" }, mock: "queue" },
+    { title: "Batch scans", text: "Upload many files at once in the dashboard. Inkcheck scans them one by one and gives one verdict per file, ready to sort.", cta: { label: "Open the dashboard", href: "/dashboard" }, mock: "queue" },
     { title: "Highlights you can discuss", text: "Bring the marked sentences into the interview and ask the candidate to talk about them.", cta: { label: "See a result", href: "/" }, mock: "scan" },
     { title: "Connect it to your tracker", text: "Call the API from your applicant tracking system and store the verdict next to each application.", cta: { label: "View API docs", href: "/developers" }, mock: "api" },
   ],
-  scenariosTitle: "How hiring teams use GPTHero",
+  scenariosTitle: "How hiring teams use Inkcheck",
   scenarios: [
     { title: "Cover letters", text: "Sort a pile of letters and read the high-score ones first." },
     { title: "Take-home tests", text: "Check written answers, then ask follow-up questions in the call." },
@@ -97,15 +97,15 @@ export const EDUCATORS: Audience = {
   ],
   letter: { title: "A note on fair use of a detector", paras: [
     "A score is a reason to look closer. It is not a verdict about a student. In our benchmark about 1 in 100 human texts is flagged at the strict setting, and more at the default.",
-    "Ask for drafts, notes and the writing replay. Give the student a chance to explain. Use GPTHero to open that conversation.",
-    "GPTHero publishes where it fails: paraphrased AI text and some formal writing. Share those limits with your students."], sign: "The GPTHero maintainers" },
+    "Ask for drafts, notes and the writing replay. Give the student a chance to explain. Use Inkcheck to open that conversation.",
+    "Inkcheck publishes where it fails: paraphrased AI text and some formal writing. Share those limits with your students."], sign: "The Inkcheck maintainers" },
   rows: [
     { title: "Scan a whole class", text: "Upload many files in the dashboard and read one verdict per file. Sort by AI probability and open the highlights.", cta: { label: "Open the dashboard", href: "/dashboard" }, mock: "queue" },
     { title: "Read the sentences", text: "Every sentence shows its own score, so you can talk about a specific passage.", cta: { label: "See a result", href: "/" }, mock: "scan" },
     { title: "Ask for the process", text: "Writing replay shows how a document grew over time. It is evidence that the student can bring.", cta: { label: "Writing replay", href: "/authorship" }, mock: "replay" },
     { title: "Check sources too", text: "The report lists matches and citations that do not exist, so you see the whole picture of a paper.", cta: { label: "Plagiarism checker", href: "/plagiarism-checker" }, mock: "report" },
   ],
-  scenariosTitle: "How educators use GPTHero",
+  scenariosTitle: "How educators use Inkcheck",
   scenarios: [
     { title: "Grading a batch", text: "Scan all submissions and read the high-score ones first, with the highlights." },
     { title: "An integrity meeting", text: "Bring the scan, the replay and the drafts to one meeting." },

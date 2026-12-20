@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 
-/** GPTHero mark: a dark tile with a test strip, half green. Own design. */
+/** Inkcheck mark: a dark tile with a test strip, half green. Own design. */
 export function GPTHeroMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={cn("size-6", className)} aria-hidden>
@@ -12,7 +12,7 @@ export function GPTHeroMark({ className }: { className?: string }) {
   );
 }
 
-/** Wordmark: mark + "GPTHero". `size` = rendered height of the text line. */
+/** Wordmark: mark + "Inkcheck". `size` = rendered height of the text line. */
 export function Wordmark({
   className,
   href = "/",
@@ -26,13 +26,13 @@ export function Wordmark({
     <span className={cn("inline-flex items-center gap-2 text-ink", className)}>
       <GPTHeroMark className={size === "sm" ? "size-5" : "size-[26px]"} />
       <span className={cn("font-semibold tracking-[-0.6px]", size === "sm" ? "text-[17px] leading-5" : "text-[22px] leading-7")}>
-        GPTHero
+        Inkcheck
       </span>
     </span>
   );
   if (href === null) return inner;
   return (
-    <Link href={href} aria-label="GPTHero home" className="inline-flex rounded-md focus-ring">
+    <Link href={href} aria-label="Inkcheck home" className="inline-flex rounded-md focus-ring">
       {inner}
     </Link>
   );

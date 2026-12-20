@@ -1,10 +1,8 @@
-// File store for the dashboard. One JSON file: data/dashboard/db.json (git ignores data/).
-// Writes are serialized and atomic (write a temp file, then rename).
-// Hosted version: one folder per signed-in person, /tmp/gpthero/dashboard/<scope>/db.json (lib/dashboard/scope.ts).
-// Each exported function reads its folder when it is called (in the route's scope), before it waits in the queue.
-import { promises as fs } from "node:fs";
-import path from "node:path";
-import { isHosted } from "@/lib/publik/hosted";
+// Dashboard store. Inkcheck: one JSON document per signed-in person, in the Deploro table inkcheck_dashboard
+// (user_id primary key, data jsonb), read and written through the Studio API. A Cloudflare Worker has no file system.
+// Writes are serialized per isolate (no lost updates from one browser's bursts).
+// Each exported function reads the person from dashboardScope when it is called (in the route's scope).
+import { studioGet, studioUpsert } from "@/lib/auth/studio";
 import { dashboardScope } from "./scope";
 import {
   DEFAULT_PROFILE,
@@ -27,23 +25,19 @@ interface Db {
   profile: Profile;
 }
 
-function dataDir() {
-  if (isHosted()) {
-    // Every person has a folder of their own. No scope means a route forgot the sign-in check: fail, never share.
-    const scope = dashboardScope.getStore();
-    if (!scope) throw new Error("The hosted dashboard store needs a signed-in person.");
-    return path.join(process.env.LITMUS_DASHBOARD_DIR || "/tmp/gpthero/dashboard", scope);
-  }
-  // A hosted run (Vercel) has a read-only code folder: only /tmp is writable there.
-  return (
-    process.env.LITMUS_DASHBOARD_DIR ||
-    (process.env.VERCEL ? "/tmp/gpthero/dashboard" : path.resolve(process.cwd(), "..", "data", "dashboard"))
-  );
+const TABLE = "inkcheck_dashboard";
+/** Keep the newest scans only, so one person's document stays a reasonable size. */
+const MAX_SCANS = 200;
+
+/** The person's user ID. No scope means a route forgot the sign-in check: fail, never share. */
+function dataDir(): string {
+  const scope = dashboardScope.getStore();
+  if (!scope) throw new Error("The dashboard store needs a signed-in person.");
+  return scope;
 }
-const fileIn = (dir: string) => path.join(dir, "db.json");
 
 let chain: Promise<unknown> = Promise.resolve();
-/** Run fn after all earlier store calls ended (no lost updates). The folder is read now, in the caller's scope. */
+/** Run fn after all earlier store calls ended (no lost updates). The person is read now, in the caller's scope. */
 function serial<T>(fn: (dir: string) => Promise<T>): Promise<T> {
   let dir: string;
   try {
@@ -65,22 +59,16 @@ function normalizeScan(s: ScanRecord): ScanRecord {
   return { ...s, selected };
 }
 
-async function read(dir: string): Promise<Db> {
-  try {
-    const raw = await fs.readFile(fileIn(dir), "utf8");
-    const db = JSON.parse(raw) as Partial<Db>;
-    return { scans: (db.scans ?? []).map(normalizeScan), folders: db.folders ?? [], profile: { ...DEFAULT_PROFILE, ...(db.profile ?? {}) } };
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") return { scans: [], folders: [], profile: { ...DEFAULT_PROFILE } };
-    throw e;
-  }
+async function read(userId: string): Promise<Db> {
+  const row = await studioGet<{ data: Partial<Db> | string | null }>(TABLE, userId);
+  const raw = row?.data ?? {};
+  const db = (typeof raw === "string" ? JSON.parse(raw) : raw) as Partial<Db>;
+  return { scans: (db.scans ?? []).map(normalizeScan), folders: db.folders ?? [], profile: { ...DEFAULT_PROFILE, ...(db.profile ?? {}) } };
 }
 
-async function write(dir: string, db: Db) {
-  await fs.mkdir(dir, { recursive: true });
-  const tmp = fileIn(dir) + `.${process.pid}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(db));
-  await fs.rename(tmp, fileIn(dir));
+async function write(userId: string, db: Db) {
+  const data: Db = { ...db, scans: db.scans.slice(0, MAX_SCANS) };
+  await studioUpsert(TABLE, "user_id", userId, { data, updated_at: new Date().toISOString() });
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);

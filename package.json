@@ -1,0 +1,13 @@
+{
+  "name": "inkcheck",
+  "private": true,
+  "description": "Inkcheck: invite-only AI text detector and writing workspace (fork of GPTHero). The web app is in web/, the engine in engine/.",
+  "scripts": {
+    "build": "pnpm --filter litmus-web run build",
+    "dev": "pnpm --filter litmus-web run dev"
+  },
+  "packageManager": "pnpm@11.15.1",
+  "engines": {
+    "node": ">=22"
+  }
+}

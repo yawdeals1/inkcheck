@@ -39,7 +39,7 @@ export interface ScanRecord {
    * (answerScan). "done": the question was answered (or not needed). Absent: the scan asks nothing.
    */
   ask?: "pending" | "done";
-  /** the answer of the second step of the dialog ("Share this result to improve GPTHero?"), this scan only */
+  /** the answer of the second step of the dialog ("Share this result to improve Inkcheck?"), this scan only */
   shared?: "yes" | "no";
 }
 

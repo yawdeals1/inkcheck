@@ -3,7 +3,7 @@ import { TextLink } from "@/components/ui/text-link";
 import { isHosted } from "@/lib/publik/hosted";
 
 const LOCAL_ROWS = [
-  { lead: "Runs on your own hardware", text: "the detector, the documents and the results stay on the machine that runs GPTHero." },
+  { lead: "Runs on your own hardware", text: "the detector, the documents and the results stay on the machine that runs Inkcheck." },
   { lead: "No accounts and no tracking", text: "there is no sign-in, no analytics cookie and no outside service in the scan path." },
 ];
 // The hosted version (lib/publik): sign-in and payment go through publik.
@@ -33,7 +33,7 @@ export function SafeForSchools({ title = "Private by design for schools and team
         </ul>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-6">
           <TextLink href="/privacy-policy" tone="green">
-            Read how GPTHero handles data
+            Read how Inkcheck handles data
           </TextLink>
         </div>
       </div>

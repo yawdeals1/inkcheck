@@ -9,7 +9,7 @@ import { HostedText } from "@/components/publik/publik-provider";
 export function AnnouncementBar({
   message = (
     <>
-      Meet <span className="font-semibold">GPTHero 0.1</span>, <HostedText local="the open AI detector that runs locally" hosted="the open AI detector" />
+      Meet <span className="font-semibold">Inkcheck 0.1</span>, <HostedText local="the open AI detector that runs locally" hosted="the open AI detector" />
     </>
   ),
   linkLabel = "See the results",

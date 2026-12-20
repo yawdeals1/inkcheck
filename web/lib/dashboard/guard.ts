@@ -1,14 +1,17 @@
-// Dashboard routes in the hosted version (server only): a person who signed in with publik, and the store calls
-// inside that person's folder (lib/dashboard/scope.ts). The local version runs the route as it is.
-import { withCookies } from "@/lib/publik/cookie-store";
-import { claimedUser } from "@/lib/publik/guard";
-import { isHosted } from "@/lib/publik/hosted";
-import { dashboardScope, scopeFor } from "./scope";
+// Dashboard routes (server only): the signed-in person (set by middleware.ts), and the store calls inside that
+// person's scope (lib/dashboard/scope.ts). Two people never share a document.
+import { userFrom, unauthorized } from "@/lib/auth/user";
+import { dashboardScope } from "./scope";
 
 export async function withDashboardUser(req: Request, fn: () => Promise<Response>): Promise<Response> {
-  if (!isHosted()) return fn();
-  const g = await claimedUser(req);
-  if (!g.ok) return g.response;
-  const res = await dashboardScope.run(scopeFor(g.userId), fn);
-  return withCookies(g.session, res);
+  const user = userFrom(req);
+  if (!user) return unauthorized();
+  try {
+    return await dashboardScope.run(user.id, fn);
+  } catch (e) {
+    return Response.json(
+      { error: { code: "store_unavailable", message: e instanceof Error ? e.message : "The scan store did not answer." } },
+      { status: 503 },
+    );
+  }
 }

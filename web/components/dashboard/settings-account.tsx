@@ -38,7 +38,7 @@ export function AccountSettings() {
       setSaved(p);
       setForm(p);
       await refresh();
-      toast({ kind: "success", message: (isHostedClient() ? "Profile saved." : "Profile saved on this computer.") });
+      toast({ kind: "success", message: "Profile saved." });
     } catch (e) {
       toast({ kind: "error", message: (e as Error).message });
     }
@@ -51,7 +51,7 @@ export function AccountSettings() {
       setForm(DEFAULT_PROFILE);
       setWipe(false);
       await refresh();
-      toast({ kind: "success", message: isHostedClient() ? "All saved data deleted." : "All local data deleted." });
+      toast({ kind: "success", message: "All saved data deleted." });
     } catch (e) {
       toast({ kind: "error", message: (e as Error).message });
     }
@@ -64,7 +64,7 @@ export function AccountSettings() {
         <Avatar className="size-[42px]" />
         <div className="min-w-0">
           <p className="truncate text-[18px] font-semibold leading-6 text-ink" data-testid="account-name">{name}</p>
-          <p className="truncate text-[13px] text-muted">Your name is stored in a file on the computer that runs GPTHero.</p>
+          <p className="truncate text-[13px] text-muted">Your name is stored with your Inkcheck account.</p>
         </div>
       </SettingsCard>
 
@@ -93,18 +93,18 @@ export function AccountSettings() {
         </form>
       </SettingsCard>
 
-      <SectionTitle className="mt-10">{isHostedClient() ? "Saved data" : "Local data"}</SectionTitle>
+      <SectionTitle className="mt-10">Saved data</SectionTitle>
       <SettingsCard className="flex flex-wrap items-center justify-between gap-4 p-4">
-        <p className="max-w-[460px] text-[13px] leading-5 text-muted">{isHostedClient() ? "Your scans, folders and profile live on GPTHero's server for a while. You can delete all of them. Your publik account stays." : "GPTHero has no account to delete. Your scans, folders and profile live in a file on this computer. You can delete all of them."}</p>
+        <p className="max-w-[460px] text-[13px] leading-5 text-muted">Your scans, folders and profile are saved with your Inkcheck account (the newest 200 scans). You can delete all of them.</p>
         <button type="button" data-testid="delete-all" onClick={() => setWipe(true)} className="h-8 rounded-full px-4 text-[13px] text-red-500 ring-1 ring-inset ring-red-200 hover:bg-red-50 focus-ring">
-          {isHostedClient() ? "Delete all saved data" : "Delete all local data"}
+          Delete all saved data
         </button>
       </SettingsCard>
 
       <Modal open={wipe} onClose={() => setWipe(false)} width={420} labelledBy="wipe-title">
         <div className="p-6">
-          <h2 id="wipe-title" className="text-[18px] font-semibold leading-7 text-ink">{isHostedClient() ? "Delete all saved data?" : "Delete all local data?"}</h2>
-          <p className="mt-2 text-[14px] leading-5 text-muted">{isHostedClient() ? "GPTHero deletes every saved scan, every folder and your profile from its server. You cannot undo this." : "GPTHero deletes every saved scan, every folder and your profile from this computer. You cannot undo this."}</p>
+          <h2 id="wipe-title" className="text-[18px] font-semibold leading-7 text-ink">Delete all saved data?</h2>
+          <p className="mt-2 text-[14px] leading-5 text-muted">Inkcheck deletes every saved scan, every folder and your profile. You cannot undo this.</p>
           <div className="mt-6 flex justify-end gap-3">
             <button type="button" onClick={() => setWipe(false)} className="h-10 rounded-full px-5 text-[14px] font-medium ring-1 ring-inset ring-gray-100 hover:bg-gray-50 focus-ring">Cancel</button>
             <button type="button" data-testid="confirm-delete-all" onClick={() => void doWipe()} className="h-10 rounded-full bg-red-500 px-5 text-[14px] font-medium text-white hover:opacity-90 focus-ring">Delete everything</button>

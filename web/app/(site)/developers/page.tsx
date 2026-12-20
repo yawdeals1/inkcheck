@@ -7,7 +7,7 @@ import { EndpointDocs } from "@/components/site-pages/endpoint-docs";
 import { Code2, Layers, Workflow } from "lucide-react";
 import { isHosted } from "@/lib/publik/hosted";
 
-export const metadata: Metadata = { title: "Developers", description: "The GPTHero engine API: endpoints, a curl sample and limits." };
+export const metadata: Metadata = { title: "Developers", description: "The Inkcheck engine API: endpoints, a curl sample and limits." };
 export const dynamic = "force-dynamic";
 
 const ERRORS = [
@@ -93,7 +93,7 @@ export default function Page() {
       </section>
 
       <section className="container-page py-12">
-        <h2 className="text-title-xl text-ink">Build with GPTHero</h2>
+        <h2 className="text-title-xl text-ink">Build with Inkcheck</h2>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           {[
             { i: Code2, t: "Editors and plugins", d: "Score a draft while a person writes, and highlight the sentences that look generated." },

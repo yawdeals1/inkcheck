@@ -1,6 +1,6 @@
 // Example texts for the plagiarism checker. "Plagiarized" copies a public-domain NASA page
 // (science.nasa.gov, "What Is Climate Change?", a work of the US government). "Mixed" adds that
-// page's paragraphs to text written for GPTHero. "Original" is written for GPTHero.
+// page's paragraphs to text written for Inkcheck. "Original" is written for Inkcheck.
 
 export interface PlagiarismExample {
   key: "plagiarized" | "mixed" | "original";

@@ -1,0 +1,16 @@
+{
+  "$schema": "web/node_modules/wrangler/config-schema.json",
+  // Deploro runs `wrangler deploy --name deploro-site-inkcheck` from the repo root, which overrides this name.
+  // The Next.js app lives in web/; `pnpm build` (root) runs OpenNext there and writes web/.open-next.
+  "name": "inkcheck",
+  "main": "web/.open-next/worker.js",
+  "compatibility_date": "2026-04-01",
+  // OpenNext's Worker runtime requires the Node.js compatibility layer.
+  "compatibility_flags": ["nodejs_compat"],
+  // keep_names rewrites functions as __name(fn, "fn"); code that ships fn.toString() to the browser then breaks.
+  "keep_names": false,
+  "assets": {
+    "directory": "web/.open-next/assets",
+    "binding": "ASSETS"
+  }
+}

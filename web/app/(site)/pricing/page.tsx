@@ -10,11 +10,11 @@ import { BUG_REPORT_URL } from "@/components/site/nav";
 export const metadata: Metadata = isHosted()
   ? {
       title: "What it costs",
-      description: "The hosted version of GPTHero bills each scan by compute seconds through publik. The open-source app that you run yourself is free.",
+      description: "The hosted version of Inkcheck bills each scan by compute seconds through publik. The open-source app that you run yourself is free.",
     }
   : {
       title: "Free and open source",
-      description: "GPTHero is free and open source. It has no accounts and no payments. This page lists what the build includes.",
+      description: "Inkcheck is free and open source. It has no accounts and no payments. This page lists what the build includes.",
     };
 
 const TRUST = [
@@ -26,7 +26,7 @@ const TRUST = [
 const INCLUDED = [
   "AI detector with a verdict for the whole text, each paragraph and each sentence. The model runs on this computer.",
   "File upload for TXT, MD, PDF and DOCX files.",
-  "Dashboard with scan history and folders, saved in a file on the computer that runs GPTHero.",
+  "Dashboard with scan history and folders, saved in a file on the computer that runs Inkcheck.",
   "Plagiarism check: searches the open web for copied passages.",
   "Humanizer: rewrites a text that the AI detector flagged, then scans the new text again.",
   "Expert Feedback: rubric reviews from a language model on this computer.",
@@ -46,7 +46,7 @@ export default function Page() {
         <section className="container-page py-16 md:pt-24">
           <h1 className="text-center text-[26px] font-semibold leading-[30px] tracking-[-0.5px] text-ink md:text-page-h1">Free and open source</h1>
           <p className="mx-auto mt-4 max-w-[640px] text-center text-body-lg text-muted">
-            GPTHero has no plans, no accounts and no payments. You run it on your own computer, and every feature is open to you.
+            Inkcheck has no plans, no accounts and no payments. You run it on your own computer, and every feature is open to you.
           </p>
           <div className="mx-auto mt-10 max-w-[760px] rounded-lg border-2 border-line bg-white p-6 shadow-[0_4px_6px_-1px_rgba(0,0,0,.1),0_2px_4px_-2px_rgba(0,0,0,.1)] md:p-8">
             <h2 className="text-[16px] font-medium uppercase leading-6 tracking-[0.15px] text-ink">What this build includes</h2>
@@ -76,7 +76,7 @@ export default function Page() {
           <div>
             <h2 className="text-title-xl text-ink">API for developers</h2>
             <p className="mt-3 text-body-lg text-muted">
-              The GPTHero engine is a small HTTP service. Send text, get back a score per document and per sentence. Call it from any
+              The Inkcheck engine is a small HTTP service. Send text, get back a score per document and per sentence. Call it from any
               language that can make a web request.
             </p>
             <div className="mt-6 flex gap-3">

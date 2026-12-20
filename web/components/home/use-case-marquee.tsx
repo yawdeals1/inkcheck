@@ -12,7 +12,7 @@ const ROW1 = [
 ];
 const ROW2 = [
   { who: "Writers", ctx: "Proving authorship", text: "Record how a draft grows with Writing Replay and share a report that shows your process." },
-  { who: "Schools", ctx: "Setting policy", text: (isHosted() ? "Run the open-source GPTHero on school hardware, so that student text stays in the building." : "Run GPTHero on school hardware. No accounts, no tracking and no student text leaves the building.") },
+  { who: "Schools", ctx: "Setting policy", text: (isHosted() ? "Run the open-source Inkcheck on school hardware, so that student text stays in the building." : "Run Inkcheck on school hardware. No accounts, no tracking and no student text leaves the building.") },
   { who: "Developers", ctx: "Building on the API", text: (isHosted() ? "Call the detector over HTTP with publik's /api/v1/detect: one request returns the verdict, sentence scores and text statistics." : "Call the local engine over HTTP: one request returns the verdict, sentence scores and text statistics.") },
   { who: "Journalists", ctx: "Checking sources", text: "Verify references and claims against open scholarly indexes before you quote them." },
   { who: "Moderators", ctx: "Reviewing posts", text: "Check long posts for AI text in bulk and read the uncertain cases yourself." },
@@ -54,7 +54,7 @@ export function UseCaseMarquee() {
     <section className="py-16 md:py-20">
       <div className="container-page text-center">
         <h2 className="text-headline text-black md:text-display">Built for the work that matters most</h2>
-        <p className="mt-3 text-body-lg text-muted md:text-body-xl">What GPTHero does for teachers, students and writers</p>
+        <p className="mt-3 text-body-lg text-muted md:text-body-xl">What Inkcheck does for teachers, students and writers</p>
       </div>
       <div className="mt-10 hidden flex-col gap-5 sm:flex">
         <Row items={ROW1} />

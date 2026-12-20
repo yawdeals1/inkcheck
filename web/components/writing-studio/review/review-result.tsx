@@ -133,7 +133,7 @@ export function ReviewResultView({
             ))}
           </ul>
         ) : (
-          <p className="text-[13px] text-muted">The reviewer did not quote any passage that GPTHero could find in the text.</p>
+          <p className="text-[13px] text-muted">The reviewer did not quote any passage that Inkcheck could find in the text.</p>
         )}
       </section>
 

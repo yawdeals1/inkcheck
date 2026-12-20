@@ -80,7 +80,7 @@ export function UsageSettings() {
             <p className="mt-1 text-[22px] font-semibold text-ink" data-testid="scans-count">{data?.scans ?? 0}</p>
           </div>
         </div>
-        <p className="mt-3 text-[12px] text-muted">{isHostedClient() ? "These numbers count the scans saved in the dashboard. publik bills each scan to your publik balance." : "These numbers count the scans saved in the dashboard on this computer. GPTHero has no word limit."}</p>
+        <p className="mt-3 text-[12px] text-muted">These numbers count the scans saved in your dashboard. Inkcheck has no word limit.</p>
       </SettingsCard>
 
       <SectionTitle className="mt-12">Scan results</SectionTitle>

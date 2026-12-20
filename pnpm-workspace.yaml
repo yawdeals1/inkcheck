@@ -1,0 +1,12 @@
+packages:
+  - web
+
+# Build scripts: vue-demi (used by @scalar/api-reference) may run; workerd and esbuild are needed by
+# wrangler and OpenNext. onnxruntime-node is not needed (transformers.js runs in the browser with onnxruntime-web).
+allowBuilds:
+  vue-demi: true
+  esbuild: true
+  workerd: true
+  sharp: false
+  onnxruntime-node: false
+  protobufjs: false

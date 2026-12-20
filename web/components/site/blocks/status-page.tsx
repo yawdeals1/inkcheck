@@ -16,7 +16,7 @@ export function StatusPage({ title, text, actions }: { title: string; text: stri
       <h1 className="mt-7 text-[28px] font-semibold leading-9 tracking-[-0.5px] text-ink">{title}</h1>
       <p className="mt-3 max-w-[380px] text-[16px] leading-[26px] text-muted">{text}</p>
       <div className="mt-7 flex flex-wrap justify-center gap-3">{actions}</div>
-      <p className="mt-14 text-[13px] leading-[30px] text-muted"><HostedText local="GPTHero, an open AI detector that runs locally" hosted="GPTHero, an open AI detector" /></p>
+      <p className="mt-14 text-[13px] leading-[30px] text-muted"><HostedText local="Inkcheck, an open AI detector that runs locally" hosted="Inkcheck, an open AI detector" /></p>
       <p className="text-[13px] leading-[30px] text-muted"><HostedText local="Your text stays on this machine" hosted="Sign in with publik to scan a text" /></p>
     </div>
   );

@@ -38,14 +38,14 @@ function HostedPrivacySettings() {
       <SectionTitle>Privacy</SectionTitle>
       <SettingsCard className="p-5">
         <div className="space-y-2 text-[13px] leading-5 text-muted">
-          <p>The hosted version of GPTHero has no training store. It keeps no labels and no texts to train a model, except a result that you choose to share (&quot;Yes, share it&quot; after a scan).</p>
-          <p>Each scan sends its text to GPTHero&apos;s detector on its own server, through the publik API. publik handles the sign-in and the payment.</p>
+          <p>The hosted version of Inkcheck has no training store. It keeps no labels and no texts to train a model, except a result that you choose to share (&quot;Yes, share it&quot; after a scan).</p>
+          <p>Each scan sends its text to Inkcheck&apos;s detector on its own server, through the publik API. publik handles the sign-in and the payment.</p>
           <p>Scan history in the hosted version is temporary. The server can delete it at any time.</p>
         </div>
         <div className="my-5 h-px bg-gray-100" />
         <SwitchRow label="Ask me who wrote each text" checked={!prefs.asksOff} onToggle={() => setQuestionsOn(prefs.asksOff)}>
           <p>A question after each AI scan, a few seconds after the result shows. Your answer does not change the result.</p>
-          <p>After your answer, GPTHero also asks if you want to share the result in its public dataset. Off: neither question shows.</p>
+          <p>After your answer, Inkcheck also asks if you want to share the result in its public dataset. Off: neither question shows.</p>
         </SwitchRow>
         <div className="mt-5">
           <Button
@@ -106,10 +106,10 @@ function LocalPrivacySettings() {
         setStatus({
           kind: "ok",
           text: r.textsDeleted
-            ? `The switch is off. GPTHero deleted ${r.textsDeleted} kept ${r.textsDeleted === 1 ? "text" : "texts"}.`
-            : "The switch is off. GPTHero keeps no texts.",
+            ? `The switch is off. Inkcheck deleted ${r.textsDeleted} kept ${r.textsDeleted === 1 ? "text" : "texts"}.`
+            : "The switch is off. Inkcheck keeps no texts.",
         });
-      else setStatus({ kind: "ok", text: "The switch is on. GPTHero keeps the texts that you label from now on." });
+      else setStatus({ kind: "ok", text: "The switch is on. Inkcheck keeps the texts that you label from now on." });
       if (showStored) await loadCounts();
     } catch {
       setStatus({ kind: "error", text: "The training store did not answer. Your choice was not saved." });
@@ -150,7 +150,7 @@ function LocalPrivacySettings() {
           </p>
         ) : null}
         <SwitchRow
-          label="Keep texts that I label to train GPTHero"
+          label="Keep texts that I label to train Inkcheck"
           checked={train}
           disabled={busy || !ready}
           onToggle={() => {
@@ -159,8 +159,8 @@ function LocalPrivacySettings() {
             else setAskConsent(true);
           }}
         >
-          <p>Off: GPTHero keeps only your answers, the result and a fingerprint of the text. Off also deletes texts that it kept.</p>
-          <p>On: GPTHero also keeps the text of each scan that you label.</p>
+          <p>Off: Inkcheck keeps only your answers, the result and a fingerprint of the text. Off also deletes texts that it kept.</p>
+          <p>On: Inkcheck also keeps the text of each scan that you label.</p>
           <p>Everything stays on this computer, except a result that you choose to share (&quot;Yes, share it&quot; after a scan).</p>
         </SwitchRow>
         {askConsent ? (
@@ -182,7 +182,7 @@ function LocalPrivacySettings() {
 
         <SwitchRow label="Ask me who wrote each text" checked={!prefs.asksOff} onToggle={() => setQuestionsOn(prefs.asksOff)}>
           <p>A question after each AI scan, a few seconds after the result shows. Your answer does not change the result.</p>
-          <p>After your answer, GPTHero also asks if you want to share the result in its public dataset. Off: neither question shows.</p>
+          <p>After your answer, Inkcheck also asks if you want to share the result in its public dataset. Off: neither question shows.</p>
           {paused ? <p>The question is paused for {paused === 1 ? "1 more day" : `${paused} more days`} after 3 skips. Turn the switch off and on to ask again now.</p> : null}
         </SwitchRow>
 
@@ -206,7 +206,7 @@ function LocalPrivacySettings() {
         {confirmDelete ? (
           <div role="alertdialog" aria-labelledby={confirmId} className="mt-4 rounded-lg bg-red-50 px-4 py-3">
             <p id={confirmId} className="text-[14px] leading-5 text-ink">
-              Delete all your labels and texts? GPTHero removes them from the training store now. A model that is already trained keeps what it learned until the next training run.
+              Delete all your labels and texts? Inkcheck removes them from the training store now. A model that is already trained keeps what it learned until the next training run.
             </p>
             <div className="mt-3 flex gap-2">
               <Button variant="small-outline" className="text-red-500 ring-red-200" disabled={busy} onClick={() => void doDelete()}>

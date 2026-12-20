@@ -328,7 +328,7 @@ export function ScansTable() {
             <div className="flex flex-col items-center py-16 text-center" data-testid="empty-state">
               <Folder className="size-10 text-gray-200" />
               <p className="mt-3 text-[16px] font-semibold text-ink">{filtersOn ? "No scans match" : folder ? "This folder is empty" : "No scans yet"}</p>
-              <p className="mt-1 max-w-[360px] text-[14px] text-muted">{filtersOn ? "Change the search or the filters to see more scans." : folder ? "Move a scan here with its row menu." : (hosted ? "Scan a text and GPTHero saves the result here for a while." : "Scan a text and GPTHero saves the result here, on your computer.")}</p>
+              <p className="mt-1 max-w-[360px] text-[14px] text-muted">{filtersOn ? "Change the search or the filters to see more scans." : folder ? "Move a scan here with its row menu." : (hosted ? "Scan a text and Inkcheck saves the result here for a while." : "Scan a text and Inkcheck saves the result here, on your computer.")}</p>
               {!filtersOn && !folder && (
                 <Link href="/dashboard" className="mt-5 inline-flex h-10 items-center rounded-full bg-gray-500 px-5 text-[14px] font-medium text-gray-50 hover:bg-gray-600">New scan</Link>
               )}
@@ -417,8 +417,8 @@ export function ScansTable() {
                   {folders.map((f) => (<option key={f.id} value={f.id}>{f.name}</option>))}
                 </select>
               )}
-              {dialog.kind === "delete" && <p className="text-[14px] leading-5 text-muted">{dialog.ids.length === 1 ? `GPTHero deletes this scan ${where}.` : `GPTHero deletes these ${dialog.ids.length} scans ${where}.`} You cannot undo this.</p>}
-              {dialog.kind === "delete-folder" && <p className="text-[14px] leading-5 text-muted">GPTHero deletes the folder &quot;{dialog.folder.name}&quot;. Its scans move back to Scans.</p>}
+              {dialog.kind === "delete" && <p className="text-[14px] leading-5 text-muted">{dialog.ids.length === 1 ? `Inkcheck deletes this scan ${where}.` : `Inkcheck deletes these ${dialog.ids.length} scans ${where}.`} You cannot undo this.</p>}
+              {dialog.kind === "delete-folder" && <p className="text-[14px] leading-5 text-muted">Inkcheck deletes the folder &quot;{dialog.folder.name}&quot;. Its scans move back to Scans.</p>}
             </div>
             <div className="mt-6 flex justify-end gap-3">
               <button type="button" onClick={close} className={cn(dlgBtn, "ring-1 ring-inset ring-gray-100 hover:bg-gray-50")}>Cancel</button>

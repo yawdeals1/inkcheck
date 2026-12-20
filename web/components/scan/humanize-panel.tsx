@@ -347,7 +347,7 @@ function EndResult({ run }: { run: HumanizerRun }) {
   let good = false;
   if (!rewrites) {
     title = run.outcome === "stopped" ? "Stopped" : "No better rewrite";
-    body = "GPTHero found no rewrite that reads more human. The text is not changed.";
+    body = "Inkcheck found no rewrite that reads more human. The text is not changed.";
   } else if (run.outcome === "human") {
     good = true;
     title = `Human after ${plural(run.round, "round")}`;

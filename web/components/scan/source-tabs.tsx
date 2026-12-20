@@ -99,7 +99,7 @@ export function PlagiarismTab({ ctx }: { ctx: ResultTabContext }) {
       <div className="flex flex-col items-start gap-3 p-6">
         <h2 className="text-[18px] font-semibold leading-7 text-ink">Plagiarism check</h2>
         <p className="text-[14px] leading-6 text-muted">
-          Search the web for passages of this text and show the matching sources. {isHostedClient() ? "The search runs on GPTHero's server" : "The search runs from this computer"} and takes about a minute.
+          Search the web for passages of this text and show the matching sources. {isHostedClient() ? "The search runs on Inkcheck's server" : "The search runs from this computer"} and takes about a minute.
         </p>
         {state.error ? <p className="text-body-sm font-semibold text-red-500">{state.error}</p> : null}
         <Button variant="dark" size="lg" arrow onClick={run}>

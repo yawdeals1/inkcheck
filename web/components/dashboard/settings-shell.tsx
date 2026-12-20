@@ -3,18 +3,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { BadgeCheck, BarChart3, ShieldCheck, UserSquare } from "lucide-react";
+import { BarChart3, Cpu, LogOut, ShieldCheck, UserSquare, Users } from "lucide-react";
+import { signOut } from "@/lib/publik/client";
 import { cn } from "@/lib/cn";
 
 const NAV = [
   { href: "/dashboard/settings/account", label: "Account", icon: UserSquare },
-  { href: "/dashboard/settings/subscription", label: "Free and open source", icon: BadgeCheck },
+  { href: "/dashboard/settings/ai", label: "AI model", icon: Cpu },
   { href: "/dashboard/settings/usage", label: "Usage", icon: BarChart3 },
   { href: "/dashboard/settings/privacy", label: "Privacy", icon: ShieldCheck },
 ];
+const ADMIN_NAV = [{ href: "/dashboard/settings/members", label: "Members", icon: Users }];
 
-export function SettingsShell({ children }: { children: ReactNode }) {
+export function SettingsShell({ children, isAdmin = false }: { children: ReactNode; isAdmin?: boolean }) {
   const path = usePathname();
+  const items = isAdmin ? [...NAV, ...ADMIN_NAV] : NAV;
   return (
     <div className="px-6 pb-20 pt-8 md:px-[50px]" data-testid="settings-page">
       <h1 className="text-[32px] font-bold leading-10 tracking-[-0.03em] text-ink">Settings</h1>
@@ -22,7 +25,7 @@ export function SettingsShell({ children }: { children: ReactNode }) {
         <nav aria-label="Settings" className="w-full shrink-0 md:w-[208px]">
           <p className="px-3 pb-2 text-[11px] leading-4 text-muted">Personal</p>
           <ul className="flex flex-wrap gap-1 md:flex-col md:flex-nowrap">
-            {NAV.map(({ href, label, icon: Icon }) => {
+            {items.map(({ href, label, icon: Icon }) => {
               const on = path === href;
               return (
                 <li key={href}>
@@ -36,6 +39,15 @@ export function SettingsShell({ children }: { children: ReactNode }) {
                 </li>
               );
             })}
+            <li>
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-[14px] text-ink hover:bg-black/[0.04] focus-ring"
+              >
+                <LogOut className="size-4" strokeWidth={1.75} /> Sign out
+              </button>
+            </li>
           </ul>
         </nav>
         <div className="min-w-0 max-w-[772px] flex-1 pt-1">{children}</div>

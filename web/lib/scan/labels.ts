@@ -418,7 +418,7 @@ export function recordScan(input: {
 
 /**
  * "Yes, share it" on the second step of the dialog after the result: the text, the answer and the result go to
- * GPTHero's public dataset (POST /api/labels/share, same origin). Fire and forget: an error or a 404 never
+ * Inkcheck's public dataset (POST /api/labels/share, same origin). Fire and forget: an error or a 404 never
  * reaches the user. Not part of the local training store, so it also runs in the hosted version.
  */
 export function shareLabel(input: {

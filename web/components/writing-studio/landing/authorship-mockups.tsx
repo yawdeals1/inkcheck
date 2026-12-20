@@ -3,7 +3,7 @@ import { DetectorRingIcon } from "@/components/scan/icons";
 import { GPTHeroMark } from "@/components/site/wordmark";
 import { TypingGauge } from "../replay/report-parts";
 
-/** Hero mockup: the GPTHero editor in a browser frame with the AI scan side panel (own drawing, sample text). */
+/** Hero mockup: the Inkcheck editor in a browser frame with the AI scan side panel (own drawing, sample text). */
 export function AuthorshipHeroMockup() {
   return (
     <div className="mx-auto w-full max-w-[1376px] overflow-hidden rounded-2xl border border-line bg-white shadow-depth4" aria-hidden>
@@ -78,7 +78,7 @@ export function AuthorshipHeroMockup() {
   );
 }
 
-/** "In the GPTHero editor" card picture: the editor bar with the recording chip. */
+/** "In the Inkcheck editor" card picture: the editor bar with the recording chip. */
 export function EditorRecordingMockup() {
   return (
     <div className="w-full max-w-[420px] rounded-xl border border-line bg-white p-3 shadow-depth2" aria-hidden>

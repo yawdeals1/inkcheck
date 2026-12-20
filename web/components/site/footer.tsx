@@ -28,7 +28,7 @@ function FooterColumnBlock({ title, links }: (typeof FOOTER_COLUMNS)[number]) {
 export function SiteFooter() {
   const year = 2026;
 
-  // Last column: publik's bug report form and three icon links (no newsletter and no language list: GPTHero has neither).
+  // Last column: publik's bug report form and three icon links (no newsletter and no language list: Inkcheck has neither).
   const contact = (
     <div>
       <p className="mb-4 text-[14px] font-medium leading-5 text-ink">Report a bug</p>
@@ -56,7 +56,7 @@ export function SiteFooter() {
         <div className="hidden xl:flex xl:items-start">
           <div className="w-[230px] shrink-0">
             <Wordmark size="sm" />
-            <p className="mt-2 text-[14px] font-light leading-5 text-ink">© {year} GPTHero</p>
+            <p className="mt-2 text-[14px] font-light leading-5 text-ink">© {year} Inkcheck</p>
             <p className="mt-2 text-[14px] leading-5 text-muted">{isHostedClient() ? "Open source, sign in with publik" : "Open source, runs locally"}</p>
           </div>
           <div className="grid flex-1 grid-cols-[221px_191px_123px_215px_198px] justify-between">
@@ -80,8 +80,8 @@ export function SiteFooter() {
           </div>
           {contact}
           <div className="flex items-center justify-between">
-            <span className="text-[14px] font-light text-ink">GPTHero</span>
-            <p className="text-[14px] font-light leading-5 text-ink">© {year} GPTHero</p>
+            <span className="text-[14px] font-light text-ink">Inkcheck</span>
+            <p className="text-[14px] font-light leading-5 text-ink">© {year} Inkcheck</p>
           </div>
         </div>
       </div>

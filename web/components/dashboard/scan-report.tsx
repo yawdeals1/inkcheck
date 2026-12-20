@@ -33,7 +33,7 @@ export function ScanReport({ id }: { id: string }) {
         {!scan && !error && <p className="text-[14px] text-muted">Loading report...</p>}
         {scan && s && r && (
           <>
-            <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">GPTHero scan report</p>
+            <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">Inkcheck scan report</p>
             <h1 className="mt-1 text-[28px] font-semibold leading-tight">{scan.title}</h1>
             <p className="mt-1 text-[14px] text-muted">
               {scan.author} · {fmtDate(scan.created)} · {fmtNum(scan.words)} words

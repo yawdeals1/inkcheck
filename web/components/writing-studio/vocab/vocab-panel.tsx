@@ -214,7 +214,7 @@ export function VocabPanel({
 
       {status === "missing" ? (
         <p className="rounded-lg border border-dashed border-line bg-sand/60 px-4 py-3 text-[14px] leading-6 text-muted">
-          The AI vocabulary check is not installed. Start the GPTHero engine with the writing-studio package.
+          The AI vocabulary check is not installed. Start the Inkcheck engine with the writing-studio package.
         </p>
       ) : null}
       {status === "error" ? (

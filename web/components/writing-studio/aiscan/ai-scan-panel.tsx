@@ -109,11 +109,11 @@ export function AiScanPanel({ active }: { active: boolean }) {
           </span>
           <div>
             <h2 className="text-[18px] font-semibold leading-7 text-ink">AI scan</h2>
-            <p className="text-[13px] text-muted">Check this document with the GPTHero detector.</p>
+            <p className="text-[13px] text-muted">Check this document with the Inkcheck detector.</p>
           </div>
         </div>
         <p className="text-[14px] leading-6 text-muted">
-          The scan scores every sentence and the whole text, and runs {isHostedClient() ? "on GPTHero's detector through publik" : "on this computer"}. Edit the document, then re-scan to see how the
+          The scan scores every sentence and the whole text, and runs on Inkcheck's own detector. Edit the document, then re-scan to see how the
           result changes.
         </p>
         {scan?.error ? <p className="text-[13px] font-semibold text-red-500">{scan.error}</p> : null}

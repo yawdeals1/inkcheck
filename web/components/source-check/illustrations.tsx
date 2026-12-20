@@ -268,7 +268,7 @@ export function AiHighlightMockup() {
         </MiniRing>
         <div className="text-[13px] leading-6 text-ink">
           <p>
-            GPTHero is <span className="underline">fairly sure</span>
+            Inkcheck is <span className="underline">fairly sure</span>
           </p>
           <p>
             this text is <span className="rounded-full bg-[#FDF0CF] px-2 py-0.5">AI generated</span>

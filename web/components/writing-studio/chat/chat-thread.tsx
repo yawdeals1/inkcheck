@@ -169,7 +169,7 @@ export function ChatThread({
           </button>
         )}
       </form>
-      <p className="text-[11px] text-muted">Answers come from {label}{isHostedClient() ? "" : " on this computer"}. Check them before you use them.</p>
+      <p className="text-[11px] text-muted">Answers come from {label}. Check them before you use them.</p>
     </div>
   );
 }

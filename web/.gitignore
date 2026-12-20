@@ -6,3 +6,8 @@ out/
 next-env.d.ts
 .env*
 .vercel
+
+# OpenNext / Wrangler build output, and the Harper wasm copied in at build time
+.open-next/
+.wrangler/
+public/api/writing-studio/harper/
