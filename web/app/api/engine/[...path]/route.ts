@@ -8,7 +8,7 @@
 
 import type { NextRequest } from "next/server";
 import { userFrom, unauthorized } from "@/lib/auth/user";
-import { llmConfigFor } from "@/lib/llm/settings";
+import { llmConfigFor, sessionIdFor } from "@/lib/llm/settings";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -20,7 +20,7 @@ const ENGINE = (process.env.LITMUS_ENGINE_URL || "http://127.0.0.1:8787").replac
 const DROP_REQUEST = new Set([
   "host", "connection", "keep-alive", "proxy-connection", "transfer-encoding", "upgrade", "te", "trailer",
   "content-length", "accept-encoding", "cookie", "origin", "referer", "authorization",
-  "x-publik-key", "x-llm-key", "x-llm-model", "x-llm-api", "x-llm-base",
+  "x-publik-key", "x-llm-key", "x-llm-model", "x-llm-api", "x-llm-base", "x-llm-session",
   "x-inkcheck-user-id", "x-inkcheck-user-email", "x-inkcheck-role",
 ]);
 const DROP_RESPONSE = new Set([
@@ -55,6 +55,7 @@ async function proxy(req: NextRequest, ctx: Ctx) {
       headers.set("x-llm-model", llm.model);
       headers.set("x-llm-api", llm.api);
       headers.set("x-llm-base", llm.base);
+      headers.set("x-llm-session", await sessionIdFor(user.id, path[0] ?? "engine"));
     }
   }
 

@@ -1,6 +1,6 @@
-// POST: one tiny call to the person's model with their key (or the shared key), to check that both work.
+// POST: one tiny call to the person's model with their key, to check that both work.
 import { userFrom, unauthorized } from "@/lib/auth/user";
-import { llmConfigFor } from "@/lib/llm/settings";
+import { llmConfigFor, OPENCODE_USER_AGENT, sessionIdFor } from "@/lib/llm/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -11,18 +11,20 @@ export async function POST(req: Request) {
   if (!cfg) return Response.json({ ok: false, message: "Add an API key and pick a model first." }, { status: 400 });
 
   const messages = [{ role: "user", content: "Reply with the single word: ready" }];
+  // OpenCode Go refuses requests without a session ID, and asks clients to name themselves.
+  const common = { "content-type": "application/json", "user-agent": OPENCODE_USER_AGENT, "x-opencode-session": await sessionIdFor(user.id, "test") };
   const t0 = Date.now();
   const res =
     cfg.api === "messages"
       ? await fetch(`${cfg.base}/messages`, {
           method: "POST",
-          headers: { "content-type": "application/json", "x-api-key": cfg.key, authorization: `Bearer ${cfg.key}`, "anthropic-version": "2023-06-01" },
+          headers: { ...common, "x-api-key": cfg.key, authorization: `Bearer ${cfg.key}`, "anthropic-version": "2023-06-01" },
           body: JSON.stringify({ model: cfg.model, max_tokens: 1024, messages }),
           signal: AbortSignal.timeout(60_000),
         }).catch(() => null)
       : await fetch(`${cfg.base}/chat/completions`, {
           method: "POST",
-          headers: { "content-type": "application/json", authorization: `Bearer ${cfg.key}` },
+          headers: { ...common, authorization: `Bearer ${cfg.key}` },
           body: JSON.stringify({ model: cfg.model, max_tokens: 1024, messages }),
           signal: AbortSignal.timeout(60_000),
         }).catch(() => null);

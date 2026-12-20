@@ -7,7 +7,7 @@ humanizer, grammar, feedback and plagiarism features, and changes how it is host
 |---|---|
 | Web app (`web/`) | Next.js on Cloudflare Workers through OpenNext, deployed by Deploro (`wrangler.jsonc` at the repo root) |
 | Sign-in | Deploro Auth (email + password). **No signup page**: only emails on the invite list (`inkcheck_access`) get in. Admins invite people in Settings → Members |
-| Language model | Each person's **OpenCode Go** API key and model, set in Settings → AI model (stored encrypted). An admin can share their key with members |
+| Language model | Each person's **OpenCode Go** API key and model, set in Settings → AI model (stored encrypted). |
 | Engine (`engine/`) | FastAPI + the Vanguard detector on a Modal GPU (`engine/modal_app.py`), scaled to zero, protected by a shared secret |
 | Scan history | Deploro database (`inkcheck_dashboard`), newest 200 scans per person |
 

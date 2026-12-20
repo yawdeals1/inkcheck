@@ -1,9 +1,11 @@
 // Per-person OpenCode Go settings (server only): the API key (encrypted at rest with SETTINGS_SECRET, AES-GCM),
-// the chosen model and its wire protocol. A member with no key of their own uses an administrator's key when that
-// administrator turned on "share with members". The key never goes to a browser: the page sees its last 4 characters.
-import { studioGet, studioList, studioUpsert } from "@/lib/auth/studio";
+// the chosen model and its wire protocol. Every person uses their own key: OpenCode's terms forbid making a key
+// available to anyone else. The key never goes to a browser: the page sees its last 4 characters.
+import { studioGet, studioUpsert } from "@/lib/auth/studio";
 
 export const MODELS_URL = "https://opencode.ai/inference/go/v1/models";
+/** OpenCode Go asks each client to identify itself (the engine sends the same name). */
+export const OPENCODE_USER_AGENT = "inkcheck/1.0";
 export type ModelApi = "chat-completions" | "messages";
 
 export interface GoModel {
@@ -22,7 +24,6 @@ interface SettingsRow {
   key_hint: string | null;
   model: string | null;
   model_api: string | null;
-  share_with_members: boolean;
   updated_at: string;
 }
 
@@ -32,9 +33,6 @@ export interface PublicSettings {
   keyHint: string | null;
   model: string | null;
   modelApi: ModelApi | null;
-  shareWithMembers: boolean;
-  usingShared: boolean;     // no key of their own, an administrator's shared key is in use
-  sharedModel: string | null;
 }
 
 /** What the engine gets for one request. */
@@ -123,9 +121,15 @@ async function row(userId: string): Promise<SettingsRow | null> {
   return studioGet<SettingsRow>(TABLE, userId);
 }
 
-async function sharedRow(): Promise<SettingsRow | null> {
-  const rows = await studioList<SettingsRow>(TABLE, { filters: { share_with_members: "true" }, limit: 20, order: "updated_at.desc" });
-  return rows.find((r) => r.opencode_key_enc && r.model) ?? null;
+/**
+ * The x-opencode-session value: one stable, opaque ID per person, feature and UTC day. OpenCode uses it for routing
+ * and prompt caching. A hash, so it says nothing about who the person is.
+ */
+export async function sessionIdFor(userId: string, feature: string): Promise<string> {
+  const day = new Date().toISOString().slice(0, 10);
+  const raw = enc.encode(`inkcheck-session\n${process.env.SETTINGS_SECRET ?? ""}\n${userId}\n${feature}\n${day}`);
+  const hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", raw))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `ses_${hex.slice(0, 32)}`;
 }
 
 const apiOf = (v: string | null): ModelApi | null => (v === "messages" || v === "chat-completions" ? v : null);
@@ -133,21 +137,17 @@ const apiOf = (v: string | null): ModelApi | null => (v === "messages" || v === 
 export async function publicSettings(userId: string): Promise<PublicSettings> {
   const own = await row(userId);
   const hasKey = Boolean(own?.opencode_key_enc);
-  const shared = hasKey ? null : await sharedRow();
   return {
     hasKey,
     keyHint: own?.key_hint ?? null,
     model: own?.model ?? null,
     modelApi: apiOf(own?.model_api ?? null),
-    shareWithMembers: Boolean(own?.share_with_members),
-    usingShared: !hasKey && Boolean(shared),
-    sharedModel: shared?.model ?? null,
   };
 }
 
 export async function saveSettings(
   user: { id: string; email: string; role: "admin" | "user" },
-  input: { apiKey?: string | null; clearKey?: boolean; model?: string | null; shareWithMembers?: boolean },
+  input: { apiKey?: string | null; clearKey?: boolean; model?: string | null },
 ): Promise<PublicSettings> {
   const values: Record<string, unknown> = { email: user.email, updated_at: new Date().toISOString() };
   if (input.clearKey) {
@@ -170,18 +170,15 @@ export async function saveSettings(
       values.model_api = m.api;
     }
   }
-  if (typeof input.shareWithMembers === "boolean") values.share_with_members = user.role === "admin" && input.shareWithMembers;
   await studioUpsert(TABLE, "user_id", user.id, values);
   return publicSettings(user.id);
 }
 
-/** The key and model for one person's engine calls: their own, else a shared administrator key; null when neither. */
+/** The key and model for one person's engine calls: null until they added both. */
 export async function llmConfigFor(userId: string): Promise<LlmConfig | null> {
-  const own = await row(userId);
-  const use = own?.opencode_key_enc ? own : await sharedRow();
+  const use = await row(userId);
   if (!use?.opencode_key_enc) return null;
   const key = await open(use.opencode_key_enc);
-  // A person with their own key but no model picked yet: fall back to the shared row's model only when it is the same row.
   const model = use.model ?? null;
   const api = apiOf(use.model_api ?? null);
   if (!key || !model || !api) return null;

@@ -26,7 +26,6 @@ export async function PUT(req: Request) {
       apiKey: typeof b.apiKey === "string" ? b.apiKey : undefined,
       clearKey: b.clearKey === true,
       model: typeof b.model === "string" || b.model === null ? (b.model as string | null) : undefined,
-      shareWithMembers: typeof b.shareWithMembers === "boolean" ? b.shareWithMembers : undefined,
     });
     return Response.json({ settings, role: user.role });
   } catch (e) {

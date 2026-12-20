@@ -41,7 +41,7 @@ class PublikKeyMiddleware:
         for name, value in scope.get("headers") or []:
             if name == b"x-publik-key":
                 key = value.decode("latin-1")
-            elif name in (b"x-llm-key", b"x-llm-model", b"x-llm-api", b"x-llm-base"):
+            elif name in (b"x-llm-key", b"x-llm-model", b"x-llm-api", b"x-llm-base", b"x-llm-session"):
                 # Inkcheck: the person's OpenCode Go settings, sent by the web app (never by a browser)
                 llm[name.decode()[6:]] = value.decode("latin-1")
         token = llm_provider.set_request_key(key)

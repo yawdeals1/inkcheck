@@ -54,6 +54,7 @@ import socket
 import time
 import urllib.error
 import urllib.request
+import uuid
 from dataclasses import dataclass, field
 from typing import Any, Iterator
 
@@ -86,6 +87,9 @@ OPENCODE_BASES = {
 }
 OPENCODE_MIN_TOKENS = 4096   # reasoning models spend output tokens on thinking: a small cap would cut the answer
 OPENCODE_DEFAULT_TOKENS = 8192
+# OpenCode Go asks each client to name itself and to send a stable session ID per conversation
+# (https://opencode.ai/docs/console/go/#where-can-i-use-it). Requests without the session are refused.
+OPENCODE_USER_AGENT = "inkcheck/1.0"
 
 
 def set_request_llm(cfg: dict | None) -> contextvars.Token:
@@ -96,7 +100,8 @@ def set_request_llm(cfg: dict | None) -> contextvars.Token:
         if not base.startswith("https://opencode.ai/"):
             base = OPENCODE_BASES[api]  # only OpenCode's own endpoints: the key never goes anywhere else
         key, model = (cfg.get("key") or "").strip(), (cfg.get("model") or "").strip()
-        cfg = {"key": key, "model": model, "api": api, "base": base} if key and model else None
+        session = (cfg.get("session") or "").strip()[:100] or str(uuid.uuid4())
+        cfg = {"key": key, "model": model, "api": api, "base": base, "session": session} if key and model else None
     return _REQUEST_LLM.set(cfg)
 
 
@@ -632,6 +637,9 @@ def _opencode_error(status: int, raw: bytes, key: str | None, model: str) -> Exc
 
 
 def _opencode_open(url: str, body: dict, headers: dict, key: str, model: str, timeout: float):
+    cfg = request_llm() or {}
+    headers = {**headers, "User-Agent": OPENCODE_USER_AGENT,
+               "x-opencode-session": headers.get("x-opencode-session") or cfg.get("session") or str(uuid.uuid4())}
     req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers, method="POST")
     try:
         return urllib.request.urlopen(req, timeout=timeout)
@@ -709,8 +717,8 @@ def _finish(cfg, content, raw, t0, json_schema, usage_in, usage_out, done_reason
 
 # --- OpenAI chat completions
 
-def _oai_headers(key: str, stream: bool) -> dict:
-    return {"Content-Type": "application/json", "Authorization": "Bearer " + key,
+def _oai_headers(cfg: dict, stream: bool) -> dict:
+    return {"Content-Type": "application/json", "Authorization": "Bearer " + cfg["key"], "x-opencode-session": cfg["session"],
             "Accept": "text/event-stream" if stream else "application/json"}
 
 
@@ -727,7 +735,7 @@ def _oai_body(cfg, messages, stream, options) -> dict:
 
 def _oai_json(cfg, body, timeout) -> dict:
     url = cfg["base"] + "/chat/completions"
-    with _opencode_open(url, body, _oai_headers(cfg["key"], False), cfg["key"], cfg["model"], timeout) as resp:
+    with _opencode_open(url, body, _oai_headers(cfg, False), cfg["key"], cfg["model"], timeout) as resp:
         text = resp.read().decode("utf-8", "replace")
     try:
         data = json.loads(text)
@@ -775,7 +783,7 @@ def _oai_stream(cfg, body, json_schema, timeout) -> Iterator[str]:
         body = dict(body, messages=_with_system(body["messages"], _json_instruction(json_schema)))
     url = cfg["base"] + "/chat/completions"
     try:
-        resp = _opencode_open(url, body, _oai_headers(cfg["key"], True), cfg["key"], cfg["model"], timeout)
+        resp = _opencode_open(url, body, _oai_headers(cfg, True), cfg["key"], cfg["model"], timeout)
     except _Refused as e:
         raise LLMError("llm_error", f"OpenCode Go refused the request: {e.message}", 502) from None
     try:
@@ -805,8 +813,8 @@ def _oai_stream(cfg, body, json_schema, timeout) -> Iterator[str]:
 
 # --- Anthropic messages
 
-def _anthropic_headers(key: str, stream: bool) -> dict:
-    return {"Content-Type": "application/json", "x-api-key": key, "Authorization": "Bearer " + key,
+def _anthropic_headers(cfg: dict, stream: bool) -> dict:
+    return {"Content-Type": "application/json", "x-api-key": cfg["key"], "Authorization": "Bearer " + cfg["key"], "x-opencode-session": cfg["session"],
             "anthropic-version": "2023-06-01", "Accept": "text/event-stream" if stream else "application/json"}
 
 
@@ -847,7 +855,7 @@ def _anthropic_chat(cfg, messages, json_schema, stream, timeout, options):
         return _anthropic_stream(cfg, url, body, timeout)
     t0 = time.monotonic()
     try:
-        with _opencode_open(url, body, _anthropic_headers(cfg["key"], False), cfg["key"], cfg["model"], timeout) as resp:
+        with _opencode_open(url, body, _anthropic_headers(cfg, False), cfg["key"], cfg["model"], timeout) as resp:
             text = resp.read().decode("utf-8", "replace")
     except _Refused as e:
         raise LLMError("llm_error", f"OpenCode Go refused the request: {e.message}", 502) from None
@@ -864,7 +872,7 @@ def _anthropic_chat(cfg, messages, json_schema, stream, timeout, options):
 
 def _anthropic_stream(cfg, url, body, timeout) -> Iterator[str]:
     try:
-        resp = _opencode_open(url, body, _anthropic_headers(cfg["key"], True), cfg["key"], cfg["model"], timeout)
+        resp = _opencode_open(url, body, _anthropic_headers(cfg, True), cfg["key"], cfg["model"], timeout)
     except _Refused as e:
         raise LLMError("llm_error", f"OpenCode Go refused the request: {e.message}", 502) from None
     try:

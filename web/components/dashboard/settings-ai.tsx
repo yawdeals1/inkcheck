@@ -10,9 +10,6 @@ interface Settings {
   keyHint: string | null;
   model: string | null;
   modelApi: string | null;
-  shareWithMembers: boolean;
-  usingShared: boolean;
-  sharedModel: string | null;
 }
 interface GoModel {
   id: string;
@@ -34,7 +31,6 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 export function AiSettings() {
   const { toast } = useToast();
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [role, setRole] = useState<"admin" | "user">("user");
   const [models, setModels] = useState<GoModel[] | null>(null);
   const [modelsError, setModelsError] = useState<string | null>(null);
   const [key, setKey] = useState("");
@@ -44,10 +40,9 @@ export function AiSettings() {
   const [test, setTest] = useState<{ ok: boolean; message: string } | null>(null);
 
   useEffect(() => {
-    call<{ settings: Settings; role: "admin" | "user" }>("/api/settings/ai")
+    call<{ settings: Settings }>("/api/settings/ai")
       .then((r) => {
         setSettings(r.settings);
-        setRole(r.role);
         setModel(r.settings.model ?? "");
       })
       .catch((e) => toast({ kind: "error", message: (e as Error).message }));
@@ -104,12 +99,6 @@ export function AiSettings() {
           </a>{" "}
           model. Add your OpenCode Go API key and pick a model. The AI detector itself runs on Inkcheck&apos;s own model and needs no key.
         </p>
-
-        {settings?.usingShared ? (
-          <p className="rounded-lg bg-blue-50 px-3 py-2 text-[13px] text-blue-600">
-            You&apos;re using a key shared by an administrator{settings.sharedModel ? ` (model ${settings.sharedModel})` : ""}. Add your own key to use your own plan and model.
-          </p>
-        ) : null}
 
         <div>
           <label htmlFor="oc-key" className="mb-1.5 block text-[13px] font-medium text-ink">
@@ -178,22 +167,6 @@ export function AiSettings() {
           )}
         </div>
 
-        {role === "admin" ? (
-          <label className="flex items-start gap-3 text-[13px] text-ink">
-            <input
-              type="checkbox"
-              className="mt-0.5 size-4"
-              checked={Boolean(settings?.shareWithMembers)}
-              disabled={!settings?.hasKey}
-              onChange={(e) => void save({ shareWithMembers: e.target.checked })}
-            />
-            <span>
-              Share my key and model with members who haven&apos;t added their own
-              <span className="block text-[12px] text-muted">Their AI features will use your OpenCode Go plan.</span>
-            </span>
-          </label>
-        ) : null}
-
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button
             variant="dark"
@@ -204,7 +177,7 @@ export function AiSettings() {
           >
             Save
           </Button>
-          <Button variant="white" size="md" loading={busy === "test"} disabled={dirty || !(settings?.hasKey || settings?.usingShared)} onClick={() => void runTest()}>
+          <Button variant="white" size="md" loading={busy === "test"} disabled={dirty || !settings?.hasKey} onClick={() => void runTest()}>
             Test connection
           </Button>
         </div>
