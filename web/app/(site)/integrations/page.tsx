@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "Integrations" };
 // Only what exists in this build. Canvas, Google Classroom, editors, automations and the
 // browser extension are not listed here (see the design notes rows 45, 47 and 48).
 const LIST: { name: string; note: string }[] = [
+  { name: "AI assistants (MCP)", note: "Claude, Claude Code, ChatGPT and Codex. Set up in Settings → Connections." },
   { name: "HTTP API", note: "Call the engine from any language." },
   { name: "Web app", note: "Scanner, results and history in the browser." },
   { name: "Batch upload", note: "Several files, scanned one by one." },
@@ -27,7 +28,7 @@ export default function Page() {
       <div className="-mt-6 md:-mt-10"><IntegrationTiles allLink={false} /></div>
       <section className="container-page pb-8">
         <h2 className="text-center text-title-xl text-ink">What works today</h2>
-        <ul className="mx-auto mt-6 grid max-w-[1000px] gap-3 sm:grid-cols-3">
+        <ul className="mx-auto mt-6 grid max-w-[1000px] gap-3 sm:grid-cols-2">
           {LIST.map((i) => (
             <li key={i.name} className="rounded-xl border border-line bg-white p-4">
               <div className="flex items-center justify-between gap-2"><h3 className="text-label-md text-ink">{i.name}</h3>

@@ -7,6 +7,9 @@ import { accessFor } from "@/lib/auth/access";
 import { SESSION_COOKIE, checkSession } from "@/lib/auth/deploro";
 
 const PUBLIC_PAGES = new Set(["/login", "/forgot-password", "/reset-password", "/no-access"]);
+// AI assistants call these with a bearer token (or to get one), never with the session cookie: each route checks its
+// own caller. The consent page, /oauth/authorize, is NOT here: a person must be signed in to approve a connection.
+const ASSISTANT_ROUTES = /^\/(mcp|api\/oauth\/(register|token|revoke)|\.well-known\/(oauth-protected-resource|oauth-authorization-server|openid-configuration)(\/.*)?)$/;
 const USER_HEADERS = ["x-inkcheck-user-id", "x-inkcheck-user-email", "x-inkcheck-role"];
 
 function deny(req: NextRequest, status: 401 | 403 | 503, code: string, message: string, page: string) {
@@ -28,6 +31,12 @@ export async function middleware(req: NextRequest) {
     const url = req.nextUrl.clone();
     url.pathname = "/reset-password";
     return NextResponse.redirect(url);
+  }
+
+  if (ASSISTANT_ROUTES.test(pathname)) {
+    const headers = new Headers(req.headers);
+    for (const h of USER_HEADERS) headers.delete(h);
+    return NextResponse.next({ request: { headers } });
   }
 
   if (PUBLIC_PAGES.has(pathname)) {

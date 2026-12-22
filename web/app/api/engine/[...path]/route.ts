@@ -8,13 +8,11 @@
 
 import type { NextRequest } from "next/server";
 import { userFrom, unauthorized } from "@/lib/auth/user";
-import { llmConfigFor, sessionIdFor } from "@/lib/llm/settings";
+import { ENGINE, setEngineHeaders } from "@/lib/engine-server";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 300; // a humanizer step can run for minutes
-
-const ENGINE = (process.env.LITMUS_ENGINE_URL || "http://127.0.0.1:8787").replace(/\/+$/, "");
 
 // Hop-by-hop headers, headers that fetch() sets itself, and headers only this proxy may set.
 const DROP_REQUEST = new Set([
@@ -27,9 +25,6 @@ const DROP_RESPONSE = new Set([
   "connection", "keep-alive", "transfer-encoding", "content-encoding", "content-length",
   "access-control-allow-origin", "access-control-allow-credentials", "vary", "set-cookie",
 ]);
-
-/** Engine routes that never call a language model: no need to look up the person's key. */
-const NO_LLM = /^(health|examples|calibration|detect(\/batch)?|extract)$/;
 
 type Ctx = { params: Promise<{ path?: string[] }> };
 
@@ -47,17 +42,7 @@ async function proxy(req: NextRequest, ctx: Ctx) {
   req.headers.forEach((value, key) => {
     if (!DROP_REQUEST.has(key.toLowerCase())) headers.set(key, value);
   });
-  if (process.env.LITMUS_ENGINE_SECRET) headers.set("authorization", `Bearer ${process.env.LITMUS_ENGINE_SECRET}`);
-  if (!NO_LLM.test(route)) {
-    const llm = await llmConfigFor(user.id).catch(() => null);
-    if (llm) {
-      headers.set("x-llm-key", llm.key);
-      headers.set("x-llm-model", llm.model);
-      headers.set("x-llm-api", llm.api);
-      headers.set("x-llm-base", llm.base);
-      headers.set("x-llm-session", await sessionIdFor(user.id, path[0] ?? "engine"));
-    }
-  }
+  await setEngineHeaders(headers, user.id, route);
 
   const hasBody = !["GET", "HEAD"].includes(req.method);
   const body = hasBody ? await req.arrayBuffer() : undefined;

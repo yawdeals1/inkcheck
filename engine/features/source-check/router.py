@@ -61,6 +61,13 @@ async def _text(request: Request, field: str = "text", min_words: int = MIN_WORD
     return (value, body), None
 
 
+def _deadline(body: dict, default: float) -> float:
+    """options.seconds: a caller that cannot wait for the full check (the MCP server) asks for a shorter one."""
+    opts = body.get("options")
+    v = opts.get("seconds") if isinstance(opts, dict) else None
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and 20 <= v <= default else default
+
+
 @router.get("/status")
 def status():
     try:
@@ -89,7 +96,8 @@ async def plagiarism_route(request: Request):
     mq = int(mq) if isinstance(mq, int) and 1 <= mq <= 30 else None
     want_claims = opts.get("claims", True) is not False
 
-    return await run_in_threadpool(plagiarism.check, text, max_queries=mq, want_claims=want_claims)
+    return await run_in_threadpool(plagiarism.check, text, max_queries=mq, want_claims=want_claims,
+                                   deadline_s=_deadline(body, 85.0))
 
 
 @router.post("/citations")
@@ -107,9 +115,9 @@ async def claims_route(request: Request):
     got, err = await _text(request, min_words=5)
     if err:
         return err
-    text, _ = got
+    text, body = got
 
-    return await run_in_threadpool(claims.check_claims, text)
+    return await run_in_threadpool(claims.check_claims, text, _deadline(body, 110.0))
 
 
 @router.post("/sources")

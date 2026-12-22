@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { BarChart3, Cpu, LogOut, ShieldCheck, UserSquare, Users } from "lucide-react";
+import { BarChart3, Cpu, LogOut, Plug, ShieldCheck, UserSquare, Users } from "lucide-react";
 import { signOut } from "@/lib/publik/client";
 import { cn } from "@/lib/cn";
 
 const NAV = [
   { href: "/dashboard/settings/account", label: "Account", icon: UserSquare },
   { href: "/dashboard/settings/ai", label: "AI model", icon: Cpu },
+  { href: "/dashboard/settings/connections", label: "Connections", icon: Plug },
   { href: "/dashboard/settings/usage", label: "Usage", icon: BarChart3 },
   { href: "/dashboard/settings/privacy", label: "Privacy", icon: ShieldCheck },
 ];

@@ -9,12 +9,13 @@ humanizer, grammar, feedback and plagiarism features, and changes how it is host
 | Sign-in | Deploro Auth (email + password). **No signup page**: only emails on the invite list (`inkcheck_access`) get in. Admins invite people in Settings → Members |
 | Language model | Each person's **OpenCode Go** API key and model, set in Settings → AI model (stored encrypted). |
 | Engine (`engine/`) | FastAPI + the Vanguard detector on a Modal GPU (`engine/modal_app.py`), scaled to zero, protected by a shared secret |
+| AI assistants | MCP server at `/mcp` for Claude, Claude Code, ChatGPT and Codex, with OAuth sign-in. Set up in Settings → Connections; details in [docs/MCP.md](docs/MCP.md) |
 | Scan history | Deploro database (`inkcheck_dashboard`), newest 200 scans per person |
 
 ## Deploy
 
 1. Engine: `modal secret create inkcheck-engine LITMUS_ENGINE_SECRET=<random>` then `modal deploy engine/modal_app.py`.
-2. Database: apply `deploro/migrations/20261220_inkcheck_init.sql`, then insert the first admin:
+2. Database: apply `deploro/migrations/20261220_inkcheck_init.sql` and `20261222_mcp.sql`, then insert the first admin:
    `deploro db insert inkcheck_access --data '{"email":"you@example.com","role":"admin"}'`.
 3. Deploro env vars (`deploro hosting set-env`): `DEPLORO_BASE_URL`, `DEPLORO_API_URL` (`https://api.deploro.com/api/projects/<id>/studio`),
    `DEPLORO_API_TOKEN` (project PAT, read+write), `LITMUS_ENGINE_URL` (the Modal URL), `LITMUS_ENGINE_SECRET`, `SETTINGS_SECRET` (32+ random characters).

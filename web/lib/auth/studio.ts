@@ -24,9 +24,17 @@ export class StudioError extends Error {
 // values here can come from people (emails), so they always go as explicit equality.
 const OPERATOR_PREFIX = /^(eq|neq|gt|gte|lt|lte|like|ilike|is|in)\./i;
 
-function tableUrl(table: string, opts: { filters?: Record<string, string>; limit?: number; order?: string } = {}) {
+/** A plain value means equality. Any other operator is named by the code, never by the value. */
+export type StudioFilter = string | { op: "lt" | "gte"; value: string };
+
+function filterParam(v: StudioFilter): string {
+  if (typeof v !== "string") return `${v.op}.${v.value}`;
+  return OPERATOR_PREFIX.test(v) ? `eq.${v}` : v;
+}
+
+function tableUrl(table: string, opts: { filters?: Record<string, StudioFilter>; limit?: number; order?: string } = {}) {
   const url = new URL(`${base()}/${table}`);
-  for (const [k, v] of Object.entries(opts.filters ?? {})) url.searchParams.set(`filter[${k}]`, OPERATOR_PREFIX.test(v) ? `eq.${v}` : v);
+  for (const [k, v] of Object.entries(opts.filters ?? {})) url.searchParams.set(`filter[${k}]`, filterParam(v));
   if (opts.limit) url.searchParams.set("limit", String(opts.limit));
   if (opts.order) url.searchParams.set("order", opts.order);
   return url;
@@ -49,7 +57,7 @@ export async function studioList<T>(table: string, opts: Parameters<typeof table
   return Array.isArray(body) ? body : body.rows ?? [];
 }
 
-export async function studioFind<T>(table: string, filters: Record<string, string>): Promise<T | null> {
+export async function studioFind<T>(table: string, filters: Record<string, StudioFilter>): Promise<T | null> {
   return (await studioList<T>(table, { filters, limit: 1 }))[0] ?? null;
 }
 
