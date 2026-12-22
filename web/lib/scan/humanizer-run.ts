@@ -72,12 +72,15 @@ export interface Version {
   /** "Original", "Round 1 · style rewrite", "Round 1 · sweep 2", "Round 1 · Claude review" */
   label: string;
   round: number;
-  step: StepName | "original";
+  step: StepName | "original" | "natural";
   /** quick score from the step that made this version */
   quick?: number;
   /** full AI scan of this version */
   ai_probability?: number;
   class?: DocClass;
+  /** natural rewrite: possible changes of fact, and whether the full meaning check ran */
+  issues?: string[];
+  checked?: boolean;
 }
 
 /** One finished step (the step track and the round chips read it). */
@@ -99,6 +102,8 @@ export interface StepLog {
 
 export interface HumanizerRun {
   id: number;
+  /** "natural": one request that gives several versions to choose from. "rounds": the schedule above. */
+  mode: "rounds" | "natural";
   original: string;
   scanId?: string;
   status: RunStatus;
@@ -140,12 +145,41 @@ export const engineStep: StepFn = async (req, signal) => {
   }
 };
 
+/** One version of a natural rewrite (engine/features/humanizer/natural.py). */
+export interface NaturalVersion {
+  text: string;
+  checked: boolean;
+  issues: string[];
+}
+
+export type NaturalFn = (text: string, signal: AbortSignal) => Promise<{ versions: NaturalVersion[]; checked: boolean }>;
+
+export const engineNatural: NaturalFn = (text, signal) => engineFetch("humanizer/natural", { json: { text }, signal });
+
+export interface HumanizerInfo {
+  natural?: boolean;
+  natural_max_words?: number;
+}
+
+let info: Promise<HumanizerInfo> | null = null;
+
+/** What the engine offers (asked once; asked again after a failure). */
+export function humanizerInfo(): Promise<HumanizerInfo> {
+  if (mockEnabled()) return Promise.resolve({ natural: true, natural_max_words: 1500 });
+  info ??= engineFetch<HumanizerInfo>("humanizer/info").catch(() => {
+    info = null;
+    return {};
+  });
+  return info;
+}
+
 /** Errors that the publik layer already reports with its own notice (sign-in frame, "Get a plan"). */
 export const QUIET_CODES = ["sign_in_required", "insufficient_credit", "publik_unreachable"];
 
 let state: HumanizerRun | null = null;
 let seq = 0;
 let stepFn: StepFn = engineStep;
+let naturalFn: NaturalFn = engineNatural;
 let controller: AbortController | null = null;
 const listeners = new Set<() => void>();
 
@@ -193,12 +227,14 @@ export function startRun(opts: {
   scanId?: string;
   originalScan?: { ai_probability: number; class: DocClass };
   stepFn?: StepFn;
+  mode?: HumanizerRun["mode"];
 }) {
   controller?.abort();
   controller = null;
   stepFn = opts.stepFn ?? engineStep;
   state = {
     id: ++seq,
+    mode: opts.mode ?? "rounds",
     original: opts.original,
     scanId: opts.scanId,
     status: "running",
@@ -216,7 +252,46 @@ export function startRun(opts: {
     outcome: null,
   };
   emit();
-  void loop(state.id);
+  if (state.mode === "rounds") void loop(state.id);
+}
+
+/** Start a natural rewrite of `original`: one request, then the versions to choose from. Any older run ends. */
+export function startNatural(opts: {
+  original: string;
+  scanId?: string;
+  originalScan?: { ai_probability: number; class: DocClass };
+  naturalFn?: NaturalFn;
+}) {
+  startRun({ ...opts, stepFn: () => new Promise(() => {}), mode: "natural" });
+  naturalFn = opts.naturalFn ?? engineNatural;
+  if (state) void natural(state.id);
+}
+
+async function natural(runId: number) {
+  const s = state;
+  if (!s || s.id !== runId || s.inFlight) return;
+  const ac = new AbortController();
+  controller = ac;
+  set({ inFlight: true, stepStartedAt: Date.now(), error: null });
+  try {
+    const ans = await naturalFn(s.original, ac.signal);
+    if (state?.id !== runId || ac.signal.aborted) return;
+    const made: Version[] = ans.versions.map((v, i) => ({
+      text: v.text,
+      label: `Natural rewrite ${i + 1}`,
+      round: 1,
+      step: "natural",
+      issues: v.issues,
+      checked: v.checked,
+    }));
+    set({ versions: [s.versions[0], ...made], cursor: made.length ? 1 : 0, status: "done", inFlight: false, stepStartedAt: null });
+  } catch (e) {
+    if (state?.id !== runId || ac.signal.aborted) return;
+    const code = e instanceof EngineError ? e.code : "error";
+    set({ inFlight: false, stepStartedAt: null, status: "error", error: { code, message: errorMessage(e) } });
+  } finally {
+    if (controller === ac) controller = null;
+  }
 }
 
 async function loop(runId: number) {
@@ -359,7 +434,8 @@ export function playRun() {
   }
   if (s.status !== "paused" && s.status !== "error") return;
   set({ status: "running", pausing: false, error: null });
-  void loop(s.id);
+  if (s.mode === "natural") void natural(s.id);
+  else void loop(s.id);
 }
 
 /** Stop: end the run now (the request in flight is dropped) and keep the versions. */
@@ -491,3 +567,16 @@ export const mockStep: StepFn = (req, signal) =>
   });
 
 const mockSweeps = new Map<string, number>();
+
+/** Three scripted versions: one clean, one with a flagged change, one that was not checked. */
+export const mockNatural: NaturalFn = async (text) => {
+  await new Promise((r) => setTimeout(r, 1500));
+  return {
+    checked: true,
+    versions: [
+      { text: mockRewrite(text, 3, 8), checked: true, issues: [] },
+      { text: mockRewrite(text, 8, 8), checked: true, issues: ["The number 100000 is not in your text.", "Not in your text: \u201cmy team\u201d (mock)"] },
+      { text: mockRewrite(text, 14, 8), checked: false, issues: [] },
+    ],
+  };
+};

@@ -50,6 +50,7 @@ Each line below was run with real input on 2026-12-13.
 | AI detector | `/`, `/scan` | Scans 250 to 60,000 characters. Verdict, AI / mixed / human split, sentence highlights, Advanced statistics, AI Vocab view. PDF, DOCX and TXT upload. |
 | Plagiarism | `/plagiarism-checker` | Searches the open web with keyless search, matches passages (winnowing + seed-extend), shows sources and matched words. |
 | Humanizer | `/humanizer` | A "Humanize this text" button in the result starts a live run of up to 5 rounds: style rewrites, sentence sweeps, a meaning check by Claude, and a full AI scan, until the scan says human. Pause, play, undo, redo and revert. See "Humanizer meaning check" below and `docs/humanizer-steps.md`. |
+| Natural rewrite | `/scan` | A second button under "Humanize this text": up to 3 versions of a text of up to 1,500 words by Smaug-Humanizer, each with a fact check. See `docs/ENGINE.md`. |
 | Grammar | `/grammar-check`, `/grammar-check/editor` | Harper rules in the browser plus the local model; Accept and Dismiss per issue. |
 | AI vocabulary | `/ai-vocabulary` | Marks 6,435 words and phrases that language models use much more often than people. |
 | Expert feedback | `/expert-feedback`, `/expert-feedback/review`, `/expert-feedback/grade` | Rubric review with scores per criterion and comments tied to sentences. 16 reviewer templates, custom reviewers, batch grading. |
@@ -149,6 +150,7 @@ Test on 8 texts (2 runs each, 2026-12-19):
 | Vanguard (`ShantanuT01/vanguard-ai-text-detector`) | detector weights | MIT |
 | tropa-mini (`wasitaigeneratedcom/tropa-mini-ai-text-detector`), from desklib/ai-text-detector-v1.01 and DeBERTa-v3-large | second detector weights | Apache-2.0 (upstream MIT) |
 | EditLens Llama-3.2-3B (`pangram/editlens_Llama-3.2-3B`; score maps in `engine/data/open_pangram.json`), off by default | humanizer judge and document result | CC BY-NC-SA 4.0 (**non-commercial**); base model: Llama 3.2 Community License |
+| Smaug-Humanizer (`abacusai/Smaug-Humanizer`, from Gemma 4 12B), off by default | natural rewrite | Apache-2.0 |
 | noplag-engine (`winnowing.py`, `seed_extend.py`, `normalize.py`, vendored in `engine/features/source-check/vendor/`, with NOTICE) | plagiarism matching | Apache-2.0 |
 | RefExists, veracite (rules ported, licenses in the same `vendor/` folder) | citation checks | MIT |
 | berenslab/llm-excess-vocab, sam-paech/slop-forensics | AI vocabulary list | MIT |

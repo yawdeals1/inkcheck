@@ -5,6 +5,8 @@
     POST /round      {original, text, round} -> one review round: humanize `text`, Claude repairs it against
                      `original` (meaning and flow), full scan. {text, round, done, scan, after_humanize, editor, ...}.
                      The web app repeats rounds until done (class human) or MAX_ROUNDS.
+    POST /natural    {text} -> {versions: [{text, checked, issues, points_total, points_kept}], checked, seconds}
+                     (natural.py; only when the rewriter model is deployed, see "natural" in /info)
 
 The rewrite uses the LLM of llm_provider (local Ollama, or publik API with the person's key when hosted).
 The detector picks the rewrite. `before` and `after` are quick scores (one model pass); scan the new text with
@@ -27,6 +29,7 @@ from litmus_engine import config  # noqa: E402
 from litmus_engine.detect import validate  # noqa: E402
 
 import hz_core  # noqa: E402
+import natural  # noqa: E402
 
 router = APIRouter(tags=["humanizer"])
 MAX_WORDS = 3000
@@ -39,7 +42,7 @@ class HumanizeRequest(BaseModel):
 
 @router.get("/info")
 def info():
-    return {"ok": True, "styles": hz_core.ORDER, "max_rounds": hz_core.MAX_ROUNDS, "editor": hz_core.EDITOR_MODEL, "max_words": MAX_WORDS, "min_chars": config.MIN_CHARS, "min_words": config.MIN_WORDS}
+    return {"ok": True, "natural": natural.available(), "natural_max_words": natural.MAX_WORDS, "styles": hz_core.ORDER, "max_rounds": hz_core.MAX_ROUNDS, "editor": hz_core.EDITOR_MODEL, "max_words": MAX_WORDS, "min_chars": config.MIN_CHARS, "min_words": config.MIN_WORDS}
 
 
 @router.post("/humanize")
@@ -50,6 +53,21 @@ async def humanize(req: HumanizeRequest):
     if hz_core.words(req.text) > MAX_WORDS:
         raise DetectError("text_too_long", f"The humanizer takes at most {MAX_WORDS} words in one request.", 413, {"max_words": MAX_WORDS})
     return await run_in_threadpool(hz_core.humanize, req.text)
+
+
+@router.post("/natural")
+async def natural_rewrite(req: HumanizeRequest):
+    from litmus_engine.detect import DetectError
+
+    if not natural.available():
+        raise DetectError("feature_off", "Natural rewrite is not turned on for this engine.", 503)
+    validate(req.text)
+    if hz_core.words(req.text) > natural.MAX_WORDS:
+        raise DetectError("text_too_long", f"Natural rewrite takes at most {natural.MAX_WORDS} words in one request.", 413, {"max_words": natural.MAX_WORDS})
+    r = await run_in_threadpool(natural.rewrite, req.text)
+    if not r["versions"]:
+        raise DetectError("no_rewrite", "The model gave no usable rewrite of this text. Try again.", 502)
+    return r
 
 
 class RoundRequest(BaseModel):

@@ -303,7 +303,7 @@ function StageRow({ stage, startedAt }: { stage: Stage; startedAt: number | null
   );
 }
 
-function Elapsed({ since }: { since: number }) {
+export function Elapsed({ since }: { since: number }) {
   const [now, setNow] = useState(since);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -453,7 +453,7 @@ function Controls({ run }: { run: HumanizerRun }) {
   );
 }
 
-function VersionList({ run }: { run: HumanizerRun }) {
+export function VersionList({ run }: { run: HumanizerRun }) {
   const listRef = useRef<HTMLOListElement>(null);
   const best = run.status === "done" && run.outcome === "max_rounds" ? bestIndex(run.versions) : -1;
   const count = run.versions.length;

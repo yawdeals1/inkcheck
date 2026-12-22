@@ -22,6 +22,10 @@ SECOND_REPO = "wasitaigeneratedcom/tropa-mini-ai-text-detector"  # same as confi
 # needs a Modal secret "huggingface" with HF_TOKEN, from an account that accepted the terms of both repos below.
 OPEN_PANGRAM = os.environ.get("INKCHECK_OPEN_PANGRAM", "0") == "1"
 OPEN_PANGRAM_REPOS = ("meta-llama/Llama-3.2-3B", "pangram/editlens_Llama-3.2-3B")  # same as config.py
+# "Natural rewrite" (features/humanizer/natural.py): `INKCHECK_NATURAL=1` also deploys the rewriter model below, in its
+# own GPU container. 24 GB of weights in full precision, so it needs more than an L4.
+NATURAL = os.environ.get("INKCHECK_NATURAL", "0") == "1"
+NATURAL_REPO, NATURAL_REV = "abacusai/Smaug-Humanizer", "02666472dbbe7bf1d9ed0abbf684f640e0346f06"  # Apache-2.0
 GPU = os.environ.get("INKCHECK_GPU", "L4")  # L4: the GPU the detector was benchmarked on (about 0.5 s per scan)
 
 image = (
@@ -55,6 +59,7 @@ image = (
         "PYTHONUNBUFFERED": "1",
         "LITMUS_OPEN_PANGRAM": "1" if OPEN_PANGRAM else "0",
         "INKCHECK_OPEN_PANGRAM": "1" if OPEN_PANGRAM else "0",
+        "INKCHECK_NATURAL": "1" if NATURAL else "0",
         "HF_HUB_OFFLINE": "1",
         "LITMUS_HOSTED": "1",
         "LITMUS_BACKEND": "torch",
@@ -69,6 +74,41 @@ image = (
 )
 
 app = modal.App("inkcheck-engine", image=image)
+
+if NATURAL:
+    rewriter_image = (
+        modal.Image.debian_slim(python_version="3.12")
+        .pip_install("torch==2.15.0", "torchvision", "transformers==5.27.1", "accelerate==1.16.0", "huggingface_hub==2.7.0", "pillow", "librosa")
+        .run_commands(
+            "python -c \"from huggingface_hub import snapshot_download as d; "
+            f"d('{NATURAL_REPO}', revision='{NATURAL_REV}', local_dir='/rewriter', allow_patterns=['*.json', '*.jinja', '*.safetensors'])\""
+        )
+        .env({"HF_HUB_OFFLINE": "1", "INKCHECK_NATURAL": "1"})
+    )
+
+    @app.cls(image=rewriter_image, gpu=["L40S", "A100-40GB"], timeout=300, scaledown_window=60, min_containers=0, max_containers=1)
+    class Rewriter:
+        @modal.enter()
+        def load(self):
+            import torch
+            from transformers import AutoModelForImageTextToText, AutoTokenizer
+
+            self.tok = AutoTokenizer.from_pretrained("/rewriter")
+            self.tok.padding_side = "left"
+            self.model = AutoModelForImageTextToText.from_pretrained("/rewriter", dtype=torch.bfloat16, device_map="cuda", use_kernels=False)  # no kernel download: offline
+
+        @modal.method()
+        def write(self, prompts: list[str], n: int) -> list[list[tuple[str, bool]]]:
+            end, out = "<end_of_turn>", []
+            for k in range(0, len(prompts), 4):  # 4 passages x 8 rewrites at a time
+                chats = [self.tok.apply_chat_template([{"role": "user", "content": p}], add_generation_prompt=True, tokenize=False) for p in prompts[k:k + 4]]
+                enc = self.tok(chats, return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
+                got = self.model.generate(**enc, max_new_tokens=1000, do_sample=True, temperature=1.0, top_p=0.95, top_k=64,
+                                          num_return_sequences=n, tokenizer=self.tok, stop_strings=[end])
+                raw = [self.tok.decode(x[enc["input_ids"].shape[1]:], skip_special_tokens=False) for x in got]
+                done = [(r.split(end)[0].strip(), end in r) for r in raw]  # no end mark: cut off at the token limit
+                out += [done[i:i + n] for i in range(0, len(done), n)]
+            return out
 
 
 @app.function(
@@ -89,4 +129,8 @@ def web():
     import main
 
     model.ensure_loaded()  # load the weights before the first request is served
+    if NATURAL:
+        import natural  # on the path since main loaded the humanizer feature
+
+        natural.set_writer(lambda parts, n: Rewriter().write.remote([natural.PROMPT.format(text=p) for p in parts], n))
     return main.app

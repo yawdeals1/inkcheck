@@ -142,7 +142,8 @@ export function ResultView({
   const run = useHumanizerRun();
   const hz = run && run.original === text ? run : null;
   const hzText = hz ? hz.versions[hz.cursor].text : null;
-  const hzPrev = hz && hz.cursor > 0 ? hz.versions[hz.cursor - 1].text : null;
+  // Natural rewrites are alternatives, so each one is compared with the original.
+  const hzPrev = hz && hz.cursor > 0 ? hz.versions[hz.mode === "natural" ? 0 : hz.cursor - 1].text : null;
   const hzRanges = useMemo(() => (hzText !== null && hzPrev !== null ? changedRanges(hzPrev, hzText) : []), [hzText, hzPrev]);
   const hzMarks = useMemo<Mark[]>(() => hzRanges.map(([start, end], i) => ({ start, end, color: DIFF_COLOR, id: `hz-${i}`, className: "animate-hz-flash" })), [hzRanges]);
   // The run ends with the view of its text (leaving the page, or a new scan).
@@ -360,7 +361,7 @@ export function ResultView({
                 {hz.cursor > 0 ? (
                   <span className="inline-flex items-center gap-1.5">
                     <span className="inline-block h-3 w-5 rounded-[3px]" style={{ backgroundColor: DIFF_COLOR }} />
-                    {changedWordCount(hzRanges, docText).toLocaleString("en-US")} words changed from the previous version
+                    {changedWordCount(hzRanges, docText).toLocaleString("en-US")} words changed from {hz.mode === "natural" ? "your text" : "the previous version"}
                   </span>
                 ) : (
                   <span>Your text before the humanizer</span>
@@ -368,7 +369,7 @@ export function ResultView({
                 {hz.inFlight ? (
                   <span className="inline-flex items-center gap-1.5">
                     <Spinner className="size-3 text-ai-500" />
-                    {stepLabel(hz.round, hz.step, hz.sweep)} runs now
+                    {hz.mode === "natural" ? "Natural rewrite" : stepLabel(hz.round, hz.step, hz.sweep)} runs now
                   </span>
                 ) : null}
               </div>

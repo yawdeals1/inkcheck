@@ -1,11 +1,23 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowRight, ChevronDown, ChevronUp, Wand2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, ChevronDown, ChevronUp, PenLine, Wand2 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { engineStep, mockEnabled, mockStep, startRun, useHumanizerRun } from "@/lib/scan/humanizer-run";
+import {
+  engineNatural,
+  engineStep,
+  humanizerInfo,
+  mockEnabled,
+  mockNatural,
+  mockStep,
+  startNatural,
+  startRun,
+  useHumanizerRun,
+  type HumanizerInfo,
+} from "@/lib/scan/humanizer-run";
 import type { DocClass } from "@/lib/scan/types";
 import { HumanizePanel } from "./humanize-panel";
+import { NaturalPanel } from "./natural-panel";
 
 export interface HumanizeTarget {
   text: string;
@@ -19,6 +31,10 @@ export interface HumanizeTarget {
  */
 export function startHumanize({ text, scanId, originalScan }: HumanizeTarget) {
   startRun({ original: text, scanId, originalScan, stepFn: mockEnabled() ? mockStep : engineStep });
+}
+
+function startNaturalRewrite({ text, scanId, originalScan }: HumanizeTarget) {
+  startNatural({ original: text, scanId, originalScan, naturalFn: mockEnabled() ? mockNatural : engineNatural });
 }
 
 /**
@@ -43,7 +59,18 @@ function usePulse() {
 export function HumanizeButton(props: HumanizeTarget) {
   const run = useHumanizerRun();
   const pulse = usePulse();
-  if (run && run.original === props.text) return <HumanizePanel run={run} />;
+  const [info, setInfo] = useState<HumanizerInfo>({});
+  useEffect(() => {
+    let live = true;
+    void humanizerInfo().then((i) => {
+      if (live) setInfo(i);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (run && run.original === props.text) return run.mode === "natural" ? <NaturalPanel run={run} /> : <HumanizePanel run={run} />;
+  const tooLong = !!info.natural_max_words && props.text.trim().split(/\s+/).length > info.natural_max_words;
 
   return (
     <div>
@@ -60,6 +87,25 @@ export function HumanizeButton(props: HumanizeTarget) {
         <Wand2 className="size-4 text-ai-400" strokeWidth={1.75} aria-hidden />
         Humanize this text
       </button>
+      {info.natural ? (
+        <div className="mt-3">
+          <button
+            type="button"
+            data-testid="natural-button"
+            disabled={tooLong}
+            onClick={() => startNaturalRewrite(props)}
+            className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] font-medium text-ink ring-1 ring-inset ring-hairline transition-colors hover:bg-gray-50 focus-ring disabled:text-muted disabled:hover:bg-transparent"
+          >
+            <PenLine className="size-4" strokeWidth={1.75} aria-hidden />
+            Natural rewrite
+          </button>
+          <p className="mt-1.5 text-[12px] leading-4 text-muted">
+            {tooLong
+              ? `For texts of up to ${info.natural_max_words?.toLocaleString("en-US")} words.`
+              : "Gives you up to 3 versions to choose from. It changes more of the wording, so check the facts."}
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }

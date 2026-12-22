@@ -663,3 +663,22 @@ The web client is `web/lib/scan/labels.ts`: every call has a 2-second timeout, a
 fire and forget, so a label error never blocks or slows a scan. Test flag: `localStorage["litmus:labels:test-break"]
 = "1"` sends every label call to a path that does not exist (scans must still work). Localhost only: a hosted
 version needs sign-in on these routes.
+
+## Natural rewrite (2026-12-22)
+
+`POST /v1/humanizer/natural` (`features/humanizer/natural.py`) rewrites a text with `abacusai/Smaug-Humanizer` (Apache-2.0)
+and returns up to 3 versions with their problems. The model runs in its own container (`Rewriter` in `modal_app.py`, L40S or
+A100, full precision), which stops after a minute without use. Deploy with `INKCHECK_NATURAL=1`; without it the button is hidden.
+
+The model changes facts, so code checks the numbers and the person's language model checks the points and looks for added
+claims. When that model does not answer, the version says that only its numbers were checked.
+
+Hand checks on pangram.com (Pangram 4.1, 2026-12-22, one author's short business texts): 2 of 6 rewrites 100% human, one 18%
+AI, three 100% AI. ZeroGPT gave 0% AI to the rewrites shown to us, and 100% to the one original draft tried. Our open Pangram
+score did not predict these results (0.06 failed, 0.07 passed), so the answer has no score and the page promises nothing.
+
+Trial on Modal: 11 to 14 s for texts of 110 to 180 words, 39 s for 500 words, plus the model start (about 25 s more on the
+first request). These times are without the language model check.
+
+Deploy both options together: `INKCHECK_OPEN_PANGRAM=1 INKCHECK_NATURAL=1 modal deploy engine/modal_app.py`. Leaving one out
+turns that one off.
