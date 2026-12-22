@@ -12,13 +12,15 @@ Pipeline:
    gives the combined score. Sentence scores stay with Vanguard. LITMUS_COMBINER=0 turns it off.
 6. Ensemble (ensemble.py): the combined score + a second detector give the document P(AI) and confidence.
    Without the second detector (LITMUS_SECOND_MODEL=0, or the 8-bit engine) the combined score is mapped alone.
+7. Open Pangram (open_pangram.py, LITMUS_OPEN_PANGRAM=1, non-commercial): replaces the document P(AI) of step 6.
+   Sentence scores stay with Vanguard.
 """
 import os
 import time
 from functools import lru_cache
 
 from . import calibration as cal
-from . import combiner, config, ensemble, segment, stats, textclean
+from . import combiner, config, ensemble, open_pangram, segment, stats, textclean
 
 
 class DetectError(Exception):
@@ -163,12 +165,13 @@ def loo_logits(text, sents, scorer):
     return scorer.run(texts)
 
 
-def second_margin(text, sents, ntok, backend):
-    """Document margin of the second detector, in windows like the first one. None when it is not there."""
-    fn = getattr(backend, "score_second", None)
+def second_margin(text, sents, ntok, backend, name="score_second", window=config.SECOND_WINDOW_TOKENS):
+    """Document margin of the second detector, in windows like the first one. None when it is not there.
+    With name="score_open_pangram": the score of Pangram's open model, in its own window size."""
+    fn = getattr(backend, name, None)
     if fn is None:
         return None
-    wins = pack_windows(0, len(sents), ntok, config.SECOND_WINDOW_TOKENS)
+    wins = pack_windows(0, len(sents), ntok, window)
     vals = fn([text.strip()] if len(wins) == 1 else [_span(text, sents, a, b) for a, b in wins])
     if vals is None:
         return None
@@ -198,7 +201,8 @@ def model_version():
         fitted = cal.doc_cal().get("fitted") or "unknown"
     except Exception:
         fitted = "unknown"
-    comb = "+".join(v for v in (combiner.version(), ensemble.version() if combiner.version() else None) if v)
+    comb = "+".join(v for v in (combiner.version(), ensemble.version() if combiner.version() else None,
+                                 open_pangram.version()) if v)
     return f"{name}+cal-{fitted}" + (f"+{comb}" if comb else "")
 
 
@@ -234,7 +238,9 @@ def detect(text, options=None, backend=None):
     c_score = combiner.score(body if skipped else text, d_logit)  # None when the combiner is off
     if c_score is not None:
         p_doc = combiner.calibrate(c_score)
-    dec = ensemble.decide(c_score, second_margin(body, b_sents, b_ntok, backend))
+    pg = second_margin(body, b_sents, b_ntok, backend, "score_open_pangram", config.OPEN_PANGRAM_WINDOW_TOKENS)
+    dec = (open_pangram.decide(pg) if pg is not None else
+           ensemble.decide(c_score, second_margin(body, b_sents, b_ntok, backend)))
     if dec is not None:
         p_doc = dec["p"]
 
@@ -287,6 +293,7 @@ def detect(text, options=None, backend=None):
         "ai_probability": round(p_doc, 4),
         "combined_score": round(c_score, 4) if c_score is not None else None,
         "detector": dec["detector"] if dec else "vanguard+style" if c_score is not None else "vanguard",
+        "open_pangram_score": round(pg, 5) if pg is not None else None,
         "class": cls,
         "class_probabilities": {k: round(v, 4) for k, v in probs.items()},
         "confidence": conf,

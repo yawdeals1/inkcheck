@@ -17,6 +17,8 @@ export interface DetectDocument {
   /** share of words in sentences with P(AI) >= 0.5 */
   ai_share: number;
   windows: number;
+  /** which detectors set the document result, e.g. "vanguard+style+tropa-mini" or "open-pangram" */
+  detector?: string;
 }
 
 export interface DetectSentence {

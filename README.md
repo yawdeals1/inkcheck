@@ -148,6 +148,7 @@ Test on 8 texts (2 runs each, 2026-12-19):
 |---|---|---|
 | Vanguard (`ShantanuT01/vanguard-ai-text-detector`) | detector weights | MIT |
 | tropa-mini (`wasitaigeneratedcom/tropa-mini-ai-text-detector`), from desklib/ai-text-detector-v1.01 and DeBERTa-v3-large | second detector weights | Apache-2.0 (upstream MIT) |
+| EditLens Llama-3.2-3B (`pangram/editlens_Llama-3.2-3B`; score maps in `engine/data/open_pangram.json`), off by default | humanizer judge and document result | CC BY-NC-SA 4.0 (**non-commercial**); base model: Llama 3.2 Community License |
 | noplag-engine (`winnowing.py`, `seed_extend.py`, `normalize.py`, vendored in `engine/features/source-check/vendor/`, with NOTICE) | plagiarism matching | Apache-2.0 |
 | RefExists, veracite (rules ported, licenses in the same `vendor/` folder) | citation checks | MIT |
 | berenslab/llm-excess-vocab, sam-paech/slop-forensics | AI vocabulary list | MIT |

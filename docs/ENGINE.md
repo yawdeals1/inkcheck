@@ -352,6 +352,37 @@ Limits: learner English is still labelled AI in about a third of cases (8% with 
 Encyclopedic text got worse. Most AI and humanized texts come from the maker of tropa-mini, which favors it.
 Short, plain AI text can still pass as human. Fit script: `engine/scripts/fit_ensemble.py`.
 
+## Pangram's open model as judge (2026-12-21)
+
+`LITMUS_OPEN_PANGRAM=1` loads `pangram/editlens_Llama-3.2-3B` (4-bit, `litmus_engine/open_pangram.py`). It then sets the
+document result of a scan and is the judge of the humanizer. **License: CC BY-NC-SA 4.0, non-commercial.** Turn it off
+before Inkcheck is sold or used in paid work. If it does not load, the engine uses the detectors above and `/v1/health`
+shows the error under `model.open_pangram`; humanizer answers name their `judge`.
+
+Pangram published scores of this model and of its production model 3.2 for the same 31,010 texts. The open model tells
+which texts 3.2 flags (score >= 0.1) with AUC 0.988; the RoBERTa version gets 0.976 and misses far more raw AI text.
+`scripts/fit_open_pangram.py` fits two maps of its score (rates below: texts not used in the fit):
+
+- **scan**: P(AI text), 0.5 at score 0.33. The natural cut (about 0.1) called 40% of 150 human magazine articles AI.
+- **humanizer**: P(Pangram 3.2 flags the text), AI and AI-edited texts only. The goal is P < 0.1 (score 0.0115) for every
+  passage of about 300 words. Of 126 held-out texts under it, Pangram 3.2 passed 78%. It is strict: about half of
+  human texts, and almost no polished human articles, get under it, so a run can end with "still AI" on a good text.
+
+| Texts | Called AI / with high confidence |
+|---|---|
+| Human: magazine articles (150; also used to choose the cut) | 2.7% / 0% |
+| Human: non-native English (91) | 6.6% / 2.2% |
+| Human: e-mails (1,992) and mixed sources (2,038) | 0.05% / 0% |
+| AI: articles, e-mails, unseen generator (4,035) | 99.6-100% / 97-99.9% |
+| AI-edited human text (4,189) | 39-59% / 15-29% |
+
+Limits: Pangram 4 is newer and stronger than 3.2 and was not measured. The humanizer searches for texts that this model
+likes, so its real pass rate against Pangram can be lower than 78%. Only a check on pangram.com settles a text.
+
+Deploy: accept the terms of `meta-llama/Llama-3.2-3B` and `pangram/editlens_Llama-3.2-3B` on Hugging Face, then
+`modal secret create huggingface HF_TOKEN=<read token>`, run `scripts/check_open_pangram.py` (our scores against the
+published ones), then `INKCHECK_OPEN_PANGRAM=1 modal deploy engine/modal_app.py`.
+
 ## Sentence-level scores
 
 Vanguard gives one score for a whole text. Sentence scores come from extra model calls on parts of the text.

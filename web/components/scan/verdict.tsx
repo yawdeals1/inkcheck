@@ -35,7 +35,11 @@ export function VerdictBlock({ result }: { result: DetectResult }) {
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
           <GPTHeroMark className="size-4" />
           <span>Inkcheck AI Detection</span>
-          <span className="rounded bg-gray-75 px-1.5 py-px text-[12px] font-medium text-ink">Vanguard + tropa-mini</span>
+          <span className="rounded bg-gray-75 px-1.5 py-px text-[12px] font-medium text-ink">
+            {d.detector === "open-pangram" ? "Pangram open model" : "Vanguard + tropa-mini"}
+          </span>
+          {/* the Llama 3.2 license asks for this notice */}
+          {d.detector === "open-pangram" ? <span className="text-[12px]">Built with Llama</span> : null}
         </div>
         <p className="mt-1 text-[18px] leading-7 text-ink">
           {v.confidence === "uncertain" ? (

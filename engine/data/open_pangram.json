@@ -1,0 +1,86 @@
+{
+ "version": 2,
+ "fitted": "2026-12-22",
+ "model": "pangram/editlens_Llama-3.2-3B",
+ "fit_on": [
+  "val",
+  "test",
+  "raid_10k"
+ ],
+ "tested_on": [
+  "test_enron",
+  "test_llama",
+  "human_detectors",
+  "nonnative_english"
+ ],
+ "scan": {
+  "coef": 2.842832,
+  "intercept": 2.013251,
+  "score_at_half": 0.33,
+  "thresholds": {
+   "ai_high": 0.9,
+   "ai_moderate": 0.65,
+   "human_high": 0.0371,
+   "human_moderate": 0.35
+  },
+  "called_ai": {
+   "human_detectors:human": {
+    "n": 150,
+    "ai": 0.0267,
+    "ai_high": 0.0
+   },
+   "human_detectors:ai": {
+    "n": 150,
+    "ai": 1.0,
+    "ai_high": 0.9667
+   },
+   "nonnative_english:human": {
+    "n": 91,
+    "ai": 0.0659,
+    "ai_high": 0.022
+   },
+   "test_enron:human": {
+    "n": 1992,
+    "ai": 0.0005,
+    "ai_high": 0.0
+   },
+   "test_enron:ai_edited": {
+    "n": 2308,
+    "ai": 0.386,
+    "ai_high": 0.1547
+   },
+   "test_enron:ai": {
+    "n": 1847,
+    "ai": 0.9962,
+    "ai_high": 0.9924
+   },
+   "test_llama:human": {
+    "n": 2038,
+    "ai": 0.0005,
+    "ai_high": 0.0
+   },
+   "test_llama:ai_edited": {
+    "n": 1881,
+    "ai": 0.5933,
+    "ai_high": 0.2881
+   },
+   "test_llama:ai": {
+    "n": 2038,
+    "ai": 1.0,
+    "ai_high": 0.9995
+   }
+  }
+ },
+ "humanizer": {
+  "coef": 1.402646,
+  "intercept": 4.04864,
+  "goal": 0.1,
+  "score_at_goal": 0.01151,
+  "held_out": {
+   "texts": 8224,
+   "auc": 0.9622,
+   "under_goal": 126,
+   "passed_pangram_under_goal": 0.778
+  }
+ }
+}

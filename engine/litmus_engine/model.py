@@ -7,7 +7,7 @@ import os
 import threading
 import time
 
-from . import config, textclean
+from . import config, open_pangram, textclean
 
 log = logging.getLogger("litmus.model")
 
@@ -175,11 +175,28 @@ def score_second(texts, batch=16):
     return out
 
 
+def score_open_pangram(texts):
+    """Score 0-1 of Pangram's open model for each text. None when it is off or did not load."""
+    if not config.OPEN_PANGRAM_ENABLED:
+        return None
+    ensure_loaded()
+    if not open_pangram.loaded():
+        return None
+    if not texts:
+        return []
+    with _lock:
+        t0 = time.time()
+        out = open_pangram.score_locked([textclean.normalize(t) for t in texts])
+        _add_compute(t0)
+    return out
+
+
 def ensure_loaded():
     with _lock:
         try:
             _load_locked()
             _load_second_locked()
+            open_pangram.load_locked(_state["device"])
         except Exception as e:
             _state["error"] = f"{type(e).__name__}: {e}"
             raise
@@ -203,6 +220,7 @@ def status():
         "error": _state["error"],
         "second": {"repo": config.SECOND_REPO, "enabled": config.SECOND_ENABLED, "loaded": _second["model"] is not None,
                    "error": _second["error"]},
+        "open_pangram": open_pangram.status(),
     }
 
 

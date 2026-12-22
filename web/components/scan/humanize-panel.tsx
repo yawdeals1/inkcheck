@@ -107,7 +107,7 @@ function stagesOf(run: HumanizerRun): Stage[] {
     },
     {
       key: "scan",
-      label: "AI check",
+      label: run.judge === "open-pangram" ? "Pangram check (open model)" : "AI check",
       state: stateFor("scan", !!scan),
       detail: scan ? (
         <span className={cn("font-medium", scan.class === "human" ? "text-human-700" : scan.class === "mixed" ? "text-mixed-500" : "text-ai-700")}>
@@ -214,6 +214,10 @@ export function HumanizePanel({ run }: { run: HumanizerRun }) {
         <VersionList run={run} />
 
         {ended ? steps : null}
+
+        {run.judge === "open-pangram" ? (
+          <p className="text-[12px] leading-4 text-muted">AI check by Pangram&apos;s open EditLens model. Built with Llama.</p>
+        ) : null}
       </div>
     </section>
   );
@@ -350,8 +354,11 @@ function EndResult({ run }: { run: HumanizerRun }) {
     body = "Inkcheck found no rewrite that reads more human. The text is not changed.";
   } else if (run.outcome === "human") {
     good = true;
-    title = `Human after ${plural(run.round, "round")}`;
-    body = `AI chance ${pct(last?.ai_probability ?? 0)}%.` + (run.cursor === run.versions.length - 1 ? " The newest version is selected." : "");
+    const pangram = run.judge === "open-pangram";
+    title = pangram ? `Likely to pass Pangram after ${plural(run.round, "round")}` : `Human after ${plural(run.round, "round")}`;
+    body = pangram
+      ? `Estimated chance that Pangram flags it: ${pct(last?.ai_probability ?? 0)}%. This comes from Pangram's open model, not from Pangram itself.`
+      : `AI chance ${pct(last?.ai_probability ?? 0)}%.` + (run.cursor === run.versions.length - 1 ? " The newest version is selected." : "");
   } else if (run.outcome === "max_rounds") {
     title = `Still ${last?.class === "mixed" ? "mixed" : "AI"} after ${plural(MAX_ROUNDS, "round")}: the best version is selected`;
     const best = run.versions[bestIndex(run.versions)];

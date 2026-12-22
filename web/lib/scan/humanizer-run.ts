@@ -4,7 +4,7 @@
 //
 //   for round = 1..5:
 //       if round == 1: styles
-//       sweep, repeated while (changed and ai_probability >= 0.2 and sweeps in this round < 6)
+//       sweep, repeated while (changed and ai_probability >= target and sweeps in this round < 6)
 //       review
 //       scan  -> stop when class == "human"
 //
@@ -20,7 +20,7 @@ export type RunStatus = "running" | "paused" | "done" | "stopped" | "error";
 
 export const MAX_ROUNDS = 5;
 const MAX_SWEEPS = 6;
-const SWEEP_TARGET = 0.2;
+const SWEEP_TARGET = 0.2; // when the engine sends no target
 
 /** One point of the original (the meaning checklist). The engine makes it at the first review; later reviews send it back. */
 export interface MeaningPoint {
@@ -46,6 +46,10 @@ export interface StepAnswer {
   changed?: boolean;
   /** quick score (styles, sweep) or full scan score (scan), 0-1 */
   ai_probability?: number;
+  /** stop sweeping under this score */
+  target?: number;
+  /** "open-pangram": the score is the estimated chance that Pangram flags the text */
+  judge?: string;
   /** sweep: sentences replaced */
   swaps?: number;
   /** review: problems still there after the repair (a point changed or missing, a number missing, an unclear sentence) */
@@ -113,6 +117,8 @@ export interface HumanizerRun {
   /** index of the selected version (the document pane shows it) */
   cursor: number;
   log: StepLog[];
+  /** the detector that scores this run (from the engine) */
+  judge?: string;
   lastScan: { round: number; class: DocClass; ai_probability: number; confidence?: string } | null;
   error: { code: string; message: string } | null;
   /** why the run ended */
@@ -277,6 +283,7 @@ function apply(ans: StepAnswer) {
   }
 
   const patch: Partial<HumanizerRun> = { versions, cursor, log: [...s.log, entry], inFlight: false, stepStartedAt: null };
+  if (ans.judge) patch.judge = ans.judge;
   if (s.step === "review" && !s.points?.length && ans.points?.length) patch.points = ans.points;
 
   switch (s.step) {
@@ -285,7 +292,7 @@ function apply(ans: StepAnswer) {
       patch.sweep = 1;
       break;
     case "sweep": {
-      const again = changed && (ans.ai_probability ?? 1) >= SWEEP_TARGET && s.sweep < MAX_SWEEPS;
+      const again = changed && (ans.ai_probability ?? 1) >= (ans.target ?? SWEEP_TARGET) && s.sweep < MAX_SWEEPS;
       if (again) patch.sweep = s.sweep + 1;
       else patch.step = "review";
       break;

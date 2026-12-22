@@ -8,6 +8,8 @@ rewrites because a hosted LLM gives no token scores):
      (one model pass + the style combiner). Keep the rewrite with the lowest AI score.
   4. If the best rewrite still reads as AI, ask for a second rewrite of that rewrite (another style) and
      keep it when its score is lower.
+With LITMUS_OPEN_PANGRAM=1 the judge is Pangram's open model instead (judge_many): `p` is then the chance that Pangram
+flags the text, a long text counts as its worst passage, and the target is JUDGE_TARGET.
 The LLM is the one from llm_provider (local Ollama, or publik API when hosted). The detector runs in this process.
 """
 from __future__ import annotations
@@ -21,7 +23,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from llm_provider import chat, served_model
 
 from litmus_engine import combiner
-from litmus_engine import ensemble, model as backend
+from litmus_engine import ensemble, model as backend, open_pangram
 from litmus_engine.calibration import calibrate_doc
 
 PART_WORDS = 600           # the detector reads about 750 words in one pass, so most texts are one part
@@ -74,7 +76,50 @@ def keeps_content(src: str, out: str) -> bool:
     return not nums or sum(1 for n in nums if n in out) >= 0.8 * len(nums)
 
 
+JUDGE_TARGET = 0.1        # P(Pangram flags it) to reach; on held-out AI text about 78% under this passed Pangram 3.2
+JUDGE_WORDS = 300         # passage size (Pangram reads windows of 512 tokens)
+JUDGE_MIN_WORDS = 75      # the open model was not trained on shorter texts
+
+
+def judge_windows(text: str) -> list[str]:
+    """Passages of about JUDGE_WORDS words; a short last passage joins the one before it."""
+    parts = split_parts(text, JUDGE_WORDS)
+    bodies = [b for b, _ in parts]
+    if len(parts) > 1 and words(bodies[-1]) < JUDGE_MIN_WORDS:
+        bodies[-2:] = [bodies[-2] + parts[-2][1] + bodies[-1]]
+    return bodies or [text]
+
+
+def judge_many(texts: list[str]) -> list[dict] | None:
+    """Scores of Pangram's open model in the form of quick_score, all texts in one batch. None when it is off.
+    `p` is the worst passage. `key` adds the mean, so a gain in another passage still counts."""
+    wins = [judge_windows(t) for t in texts]
+    got = backend.score_open_pangram([w for ws in wins for w in ws])
+    if got is None:
+        return None
+    out, k = [], 0
+    for ws in wins:
+        z = [open_pangram.log_odds(s) for s in got[k:k + len(ws)]]
+        worst = max(got[k:k + len(ws)]); k += len(ws)
+        out.append({"score": max(z), "p": open_pangram.probability(worst, "humanizer"), "logit": max(z),
+                    "key": 0.5 * max(z) + 0.5 * sum(z) / len(z), "judge": "open-pangram"})
+    return out
+
+
+def judge_on() -> bool:
+    return backend.score_open_pangram([]) is not None
+
+
+def goal_p() -> float:
+    return JUDGE_TARGET if judge_on() else TARGET_P
+
+
 def quick_score(text: str) -> dict:
+    j = judge_many([text])
+    return j[0] if j else ensemble_score(text)
+
+
+def ensemble_score(text: str) -> dict:
     """One pass of each detector (the first 1024 / 768 tokens) + the same document decision as a scan. `p`: P(AI). `score`: higher = more likely AI.
     `key` is what the search compares: the combiner score plus a share of the raw Vanguard logit. The tree score is
     flat for a text that is strongly AI, so without the logit a single better sentence would show no gain."""
@@ -289,6 +334,9 @@ def score_many(texts: list[str]) -> list[dict]:
     to POST /v1/humanizer/score, so several engine copies score at the same time; a failed request is scored here."""
     # Off unless LITMUS_HZ_FANOUT=1: on Vercel fluid compute the fan-out requests often land on the SAME instance,
     # and dozens of model runs on 2 vCPU made one score take 2 minutes (2026-12-19).
+    judged = judge_many(texts)
+    if judged is not None:
+        return judged
     url = os.environ.get("LITMUS_SCORE_URL", "").strip() if os.environ.get("LITMUS_HZ_FANOUT") == "1" else ""
     if not url or len(texts) <= 1:
         return [quick_score(t) for t in texts]
@@ -310,7 +358,7 @@ PRESCREEN_KEEP = int(os.environ.get("LITMUS_HZ_PRESCREEN", "1"))  # rewrites of 
 def prescreen(sents: list[str], cands: list[tuple[int, str]]) -> list[tuple[int, str]]:
     """Cheap first cut: score each rewritten sentence ALONE (a short model pass) and keep, for each sentence, the
     PRESCREEN_KEEP rewrites that read least like AI. Only those get the full-document check."""
-    if PRESCREEN_KEEP <= 0 or not cands:
+    if PRESCREEN_KEEP <= 0 or not cands or judge_on():  # the judge reads the full text; one sentence is too short for it
         return cands
     logits = [float(x) for x in backend.score_logits([c.strip() for _, c in cands])]
     best: dict[int, list[tuple[float, str]]] = {}
@@ -408,8 +456,9 @@ def sweep_once(text: str, cur: dict | None = None, deadline: float | None = None
             "passes": passes, "calls": calls}
 
 
-def sentence_search(text: str, sweeps: int = SWEEPS, target_p: float = TARGET_P, deadline: float | None = None) -> dict:
-    """Parallel sweeps (sweep_once) until the AI probability is under target_p, a sweep finds no gain, or the deadline."""
+def sentence_search(text: str, sweeps: int = SWEEPS, target_p: float | None = None, deadline: float | None = None) -> dict:
+    """Parallel sweeps (sweep_once) until the AI probability is under the target, a sweep finds no gain, or the deadline."""
+    target_p = goal_p() if target_p is None else target_p
     cur = quick_score(text)
     start, passes, swaps, calls, done, now = cur, 1, 0, 0, 0, text
     for _ in range(sweeps):
@@ -437,7 +486,7 @@ def humanize(text: str) -> dict:
         calls += len(ORDER)
         stage1.append(round(first["after"]["p"], 4))
         best_text, best = first["text"], first["after"]
-        if best["p"] >= TARGET_P:
+        if best["p"] >= goal_p():
             s = sentence_search(best_text, deadline=t0 + TIME_BUDGET_S * (len(out) + 1) / max(1, len(todo)))
             passes += s["passes"]; calls += s["calls"]
             if better(s["after"], best) and keeps_content(part, s["text"]):
@@ -662,6 +711,13 @@ def review_meaning(original: str, text: str, points: list[dict] | None = None) -
 
 
 def full_scan(text: str) -> dict:
+    """The check that ends a run. With Pangram's open model on, "human" means: every passage is under JUDGE_TARGET."""
+    j = judge_many([text])
+    if j:
+        p = j[0]["p"]
+        return {"class": "human" if p < JUDGE_TARGET else "mixed" if p < 0.8 else "ai",
+                "confidence": "moderate" if p < JUDGE_TARGET or p >= 0.95 else "uncertain",
+                "ai_probability": round(p, 4), "judge": "open-pangram"}
     from litmus_engine.detect import detect
     d = detect(text, {"stats": False, "paragraphs": False})["document"]
     return {"class": d["class"], "confidence": d.get("confidence"), "ai_probability": d["ai_probability"]}
@@ -723,7 +779,7 @@ def _by_parts(text: str, fn, timeout: float | None = None, size: int = PART_WORD
 
 def run_step(original: str, text: str, step: str, round_no: int = 1, points: list[dict] | None = None) -> dict:
     t0 = time.time()
-    base = {"step": step, "round": round_no}
+    base = {"step": step, "round": round_no, "target": goal_p(), "judge": "open-pangram" if judge_on() else "inkcheck"}
     if step == "styles":
         out, todo, res, parts = _by_parts(text, lambda p, n: humanize_part(p, second_pass=False))
         for k, r in zip(todo, res):

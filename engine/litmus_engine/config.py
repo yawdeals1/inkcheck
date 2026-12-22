@@ -37,6 +37,12 @@ SECOND_ENABLED = os.environ.get("LITMUS_SECOND_MODEL", "1") != "0" and BACKEND =
 SECOND_MAX_TOKENS = 768          # the limit that the model was trained with
 SECOND_WINDOW_TOKENS = 640       # document windows, in Vanguard tokens: leaves room for the other tokenizer
 
+# Pangram's open model (open_pangram.py): predicts what Pangram says. NON-COMMERCIAL license, so it is off by default.
+OPEN_PANGRAM_REPO = os.environ.get("LITMUS_OPEN_PANGRAM_REPO", "pangram/editlens_Llama-3.2-3B")
+OPEN_PANGRAM_BASE = os.environ.get("LITMUS_OPEN_PANGRAM_BASE", "meta-llama/Llama-3.2-3B")
+OPEN_PANGRAM_ENABLED = os.environ.get("LITMUS_OPEN_PANGRAM", "0") == "1" and BACKEND == "torch"
+OPEN_PANGRAM_WINDOW_TOKENS = 900  # trained on up to 1024 of its own tokens; smaller windows raise the score
+
 
 # Shared secret of a hosted engine. When it is set, every request must carry "Authorization: Bearer <secret>".
 # A hosted engine without a secret answers 503: it never runs open on the internet.
