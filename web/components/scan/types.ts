@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { TextFormat } from "@/lib/rich/format";
 import type { DetectResult } from "@/lib/scan/types";
 import type { LabelSurface, SourceAnswer } from "@/lib/scan/labels";
 
@@ -25,6 +26,8 @@ export interface Mark {
 export interface ResultTabContext {
   /** the text that was scanned (engine offsets index into it) */
   text: string;
+  /** the look of `text` (bold, headings, lists) */
+  format?: TextFormat;
   /** the editor text now (differs from `text` after an edit) */
   currentText: string;
   /** AI scan result; null while scanning or when only a source check ran */

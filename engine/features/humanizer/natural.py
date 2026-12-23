@@ -77,10 +77,10 @@ def assemble(text: str, n: int) -> list[str]:
     ranked: dict[int, list[str]] = {}
     for k, cands in zip(todo, got):
         body = parts[k][0]
-        good = list(dict.fromkeys(t for t in (hz.clean(c) if ok else "" for c, ok in cands) if usable(body, t, True)))
+        good = list(dict.fromkeys(t for t in ((hz.fit_layout(body, hz.clean(c)) or "") if ok else "" for c, ok in cands) if usable(body, t, True)))
         if not good:
             return []  # never return the original passage as if it had been rewritten
-        ranked[k] = sorted(good, key=lambda t: len(number_issues(body, t)))
+        ranked[k] = sorted(good, key=lambda t: (len(number_issues(body, t)), hz.missing_phrases(body, t)))
     count = min(len(v) for v in ranked.values())
     return [hz.join_parts(parts, [ranked[k][i] if k in ranked else parts[k][0] for k in range(len(parts))]) for i in range(count)]
 
@@ -107,13 +107,14 @@ def check(original: str, text: str, points: list[dict]) -> dict:
     return {"text": text, "checked": True, "issues": list(dict.fromkeys(issues)), "points_total": m["total"], "points_kept": m["kept"]}
 
 
-def rewrite(text: str) -> dict:
+def rewrite(text: str, keep: list[str] | None = None) -> dict:
     t0 = time.time()
+    hz.KEEP.set(tuple(keep or ()))
     versions = assemble(text, CANDIDATES)
     if not versions:
         return {"versions": [], "checked": False, "seconds": round(time.time() - t0, 2)}
     scores = hz.score_many(versions)
-    order = sorted(range(len(versions)), key=lambda i: (len(number_issues(text, versions[i])), scores[i]["key"]))
+    order = sorted(range(len(versions)), key=lambda i: (len(number_issues(text, versions[i])), hz.missing_phrases(text, versions[i]), scores[i]["key"]))
     best = [versions[i] for i in order]
     try:
         points = hz.meaning_points(text)

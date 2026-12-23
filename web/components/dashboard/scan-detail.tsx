@@ -7,6 +7,7 @@ import { ResultView } from "@/components/scan";
 import type { ResultTab } from "@/components/scan";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/dashboard/client";
+import type { TextFormat } from "@/lib/rich/format";
 import { runScan } from "@/lib/dashboard/scans";
 import { FEATURE_LABELS, type ScanRecord, type StoredResult } from "@/lib/dashboard/types";
 import { errorMessage } from "@/lib/scan/engine";
@@ -79,7 +80,7 @@ export function ScanDetail({ id }: { id: string }) {
   for (const [f, m] of Object.entries(r.errors ?? {})) notes.push(`${FEATURE_LABELS[f as keyof typeof FEATURE_LABELS]} failed: ${m}`);
   const initialTab = r.ai ? "ai" : r.plagiarism ? "plagiarism" : r.feedback ? "feedback" : "ai";
 
-  const rescan = async (text: string, withAi = false) => {
+  const rescan = async (text: string, withAi = false, format?: TextFormat) => {
     setBusy(true);
     try {
       // The same document is scanned again: update this record, stay on this page.
@@ -94,7 +95,7 @@ export function ScanDetail({ id }: { id: string }) {
         if (!ai.errors?.ai) delete errors.ai;
         result = { ...scan.result, ai: ai.ai, errors };
       } else result = await runScan(text, selected);
-      const rec = await api.rescanScan(scan.id, { text, selected, result });
+      const rec = await api.rescanScan(scan.id, { text, format, selected, result });
       const plag = rec.result.plagiarism as unknown as PlagiarismResult | undefined;
       if (plag?.meta) seedJob(plagiarismKey(rec.text), plag);
       setScan(rec);
@@ -143,12 +144,13 @@ export function ScanDetail({ id }: { id: string }) {
         key={scan.id}
         className="min-h-0 flex-1"
         text={scan.text}
+        format={scan.format}
         result={r.ai ?? null}
         status={busy ? "running" : r.ai || r.plagiarism || r.feedback ? "done" : "error"}
         error={r.ai ? null : { code: "no_ai_scan", message: "This scan did not include the Advanced AI Scan." }}
         tabs={tabs}
         initialTab={initialTab}
-        onRescan={(t, o) => void rescan(t, o?.withAi)}
+        onRescan={(t, o) => void rescan(t, o?.withAi, o?.format)}
         // Ratings only (no question on the dashboard in v1); the rating stores the dashboard scan id.
         scanId={r.ai ? scan.id : undefined}
         labelSurface="dashboard"

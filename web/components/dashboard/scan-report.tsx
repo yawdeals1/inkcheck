@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
+import { RichEditor } from "@/components/rich/rich-editor";
 import { api } from "@/lib/dashboard/client";
 import { fmtDate, fmtNum } from "@/lib/dashboard/format";
 import type { ScanRecord } from "@/lib/dashboard/types";
@@ -59,7 +60,7 @@ export function ScanReport({ id }: { id: string }) {
             )}
             <section className="mt-8">
               <h2 className="text-[18px] font-semibold">Scanned text</h2>
-              <p className="mt-2 whitespace-pre-wrap text-[14px] leading-6">{scan.text}</p>
+              <RichEditor text={scan.text} format={scan.format} readOnly className="mt-2 leading-6" />
             </section>
           </>
         )}

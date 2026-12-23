@@ -67,6 +67,128 @@ def words(t: str) -> int:
     return len(t.split())
 
 
+# ---------------------------------------------------------------- layout: a rewrite keeps the lines of its source
+# The web app stores bold, lists and headings beside the plain text, by line and by phrase. So a rewrite must have the
+# same lines (paragraphs, headings, list items) in the same order, with the same blank lines between them.
+SHORT_LINE = 12           # words; a heading or a short item that a rewrite dropped comes back as it was
+_BREAK = re.compile(r"[^\S\n]*\n\s*")
+_MARKER = re.compile(r"^\s*(?:#{1,6}|[-*+\u2022\u2023\u25aa]|\d{1,3}[.)])\s+")
+KEEP: contextvars.ContextVar[tuple[str, ...]] = contextvars.ContextVar("hz_keep", default=())  # formatted phrases of the request
+
+
+def layout(text: str) -> list[tuple[str, str]]:
+    """(line, separator) pairs with "".join(a + b) == text. A single line break in the middle of a sentence (text that
+    was wrapped at a fixed width) does not end a line."""
+    out, last = [], 0
+    for m in _BREAK.finditer(text):
+        line = text[last:m.start()]
+        row = line.rsplit("\n", 1)[-1]
+        if m.group().count("\n") == 1 and len(row) >= 40 and row[-1] not in ".!?:;\"\u201d" and text[m.end():m.end() + 1].islower():
+            continue
+        out.append((line, m.group())); last = m.end()
+    out.append((text[last:], ""))
+    return out
+
+
+def _content_words(t: str) -> list[str]:
+    return [w for w in re.findall(r"[^\W_]+", t.lower()) if len(w) > 3 or w.isdigit()]
+
+
+def fit_layout(src: str, out: str) -> str | None:
+    """The rewrite `out` with the lines and separators of `src`. When the model merged or split lines, its sentences go
+    back to the source line they fit best, in order. None when that is not possible without losing or repeating text."""
+    out = out.strip()
+    lead, tail = src[:len(src) - len(src.lstrip())], src[len(src.rstrip()):]
+    a = layout(src.strip())
+    got = [" ".join(x.split()) for x, _ in layout(out) if x.strip()]
+    if not got:
+        return None
+    n = len(a)
+    if n == 1:
+        lines = [" ".join(got)]
+    elif len(got) == n and all(words(x) < 8 and words(y) < 16 or words(x) <= 3 * words(y) and words(y) <= 3 * words(x) for (x, _), y in zip(a, got)):
+        lines = got
+    else:
+        units, starts = [], []
+        # a heading or an item has no full stop: when it was run into the next sentence, cut around it
+        short = sorted({x.strip() for x, _ in a if words(x) <= SHORT_LINE and len(x.strip()) > 3}, key=len, reverse=True)
+        cut = re.compile(r"(?<!\w)(" + "|".join(map(re.escape, short)) + r")(?!\w)") if short else None
+        for g in got:
+            for k, u in enumerate(x for sent in split_sentences(g) for x in (cut.split(sent) if cut else [sent]) if x.strip()):
+                units.append(u.strip()); starts.append(k == 0)
+        m = len(units)
+        size = [words(u) for u in units]
+        toks = [_content_words(u) for u in units]
+        NO = float("-inf")
+        best, back = [0.0] + [NO] * m, []       # best[j]: score of the lines so far when they hold the first j sentences
+        for line, _ in a:
+            w, vocab = words(line), set(_content_words(line))
+            fit = [sum(t in vocab for t in ts) for ts in toks]
+            new, frm = [NO] * (m + 1), [0] * (m + 1)
+            for i in range(m + 1):
+                if best[i] == NO:
+                    continue
+                if w <= SHORT_LINE and best[i] - 0.3 * w > new[i]:
+                    new[i], frm[i] = best[i] - 0.3 * w, i
+                total, have = 0, best[i] + (0.5 if i < m and starts[i] else 0.0)
+                for j in range(i, m):
+                    total += size[j]; have += fit[j]
+                    if total > 3 * w + 40:
+                        break
+                    if have - 0.3 * abs(total - w) > new[j + 1]:
+                        new[j + 1], frm[j + 1] = have - 0.3 * abs(total - w), i
+            best = new; back.append(frm)
+        if best[m] == NO:
+            return None
+        lines, empty, j = [""] * n, [], m
+        for k in range(n - 1, -1, -1):
+            i = back[k][j]
+            lines[k] = " ".join(units[i:j]) if j > i else a[k][0]
+            if j == i:
+                empty.append(k)
+            elif words(lines[k]) > 2 * words(a[k][0]) + 8:
+                return None  # it took in the text of other lines
+            j = i
+        for k in empty:  # the source line comes back, so its words must not also be in the line before or after it
+            own = _content_words(a[k][0])
+            for near in (next((x for x in range(k - 1, -1, -1) if x not in empty), None), next((x for x in range(k + 1, n) if x not in empty), None)):
+                if near is None or not own:
+                    continue
+                new = set(_content_words(lines[near])) - set(_content_words(a[near][0]))
+                if sum(w in new for w in own) >= 0.5 * len(own):
+                    return None
+    # list and heading marks that the model added are not part of the text
+    lines = [y if _MARKER.match(x) else _MARKER.sub("", y) for (x, _), y in zip(a, lines)]
+    if not all(lines):
+        return None
+    return lead + "".join(y + sep for y, (_, sep) in zip(lines, a)) + tail
+
+
+def _layout_rule(text: str) -> str:
+    n = len(layout(text.strip()))
+    if n < 2:
+        return ""
+    return (f" The text has {n} lines: paragraphs, headings and list items. Write the same {n} lines in the same order, each on "
+            "its own line with the same blank lines between them. Never merge, split or drop a line. Keep a heading short. "
+            "Do not add bullets, numbers or markdown.")
+
+
+def phrases_in(text: str) -> list[str]:
+    """The formatted phrases of the request (bold, a link, ...) that this text holds."""
+    low = text.lower()
+    return [p for p in KEEP.get() if p.lower() in low]
+
+
+def _phrase_rule(text: str) -> str:
+    got = phrases_in(text)
+    return " Keep these phrases word for word, each in the sentence it belongs to: " + "; ".join(f'"{p}"' for p in got) + "." if got else ""
+
+
+def missing_phrases(src: str, out: str) -> int:
+    low = out.lower()
+    return sum(p.lower() not in low for p in phrases_in(src))
+
+
 def keeps_content(src: str, out: str) -> bool:
     """Cheap guard: the rewrite has a similar length and still holds most of the numbers of the source."""
     a, b = words(src), words(out)
@@ -142,9 +264,10 @@ def better(a: dict, b: dict) -> bool:
 
 
 def rewrite(text: str, style: str, temperature: float = 0.9) -> str:
-    r = chat([{"role": "system", "content": BASE + " " + STYLES[style]}, {"role": "user", "content": text}],
+    """One rewrite with the lines of `text`, or "" when the answer cannot be fitted to them."""
+    r = chat([{"role": "system", "content": BASE + " " + STYLES[style] + _layout_rule(text) + _phrase_rule(text)}, {"role": "user", "content": text}],
              options={"temperature": temperature, "num_predict": max(256, int(words(text) * 2.2))}, timeout=90)
-    return clean(r.content)
+    return fit_layout(text, clean(r.content)) or ""
 
 
 def parts_of(text: str) -> list[str]:
@@ -230,8 +353,11 @@ def humanize_part(part: str, styles=ORDER, second_pass: bool = True, target_p: f
     if len(errors) == len(cands):
         raise errors[0]
     best_text, best = part, base
-    for s, c in zip(styles, cands):
-        if isinstance(c, Exception) or not c or not keeps_content(part, c):
+    # a rewrite that lost a formatted phrase counts only when every rewrite lost as many
+    lost = [missing_phrases(part, c) if isinstance(c, str) and c and keeps_content(part, c) else None for c in cands]
+    fewest = min((x for x in lost if x is not None), default=0)
+    for s, c, gone in zip(styles, cands, lost):
+        if gone is None or gone > fewest:
             tries.append({"style": s, "p": None})
             continue
         sc = quick_score(c)
@@ -243,7 +369,7 @@ def humanize_part(part: str, styles=ORDER, second_pass: bool = True, target_p: f
         nxt = "voice" if first != "voice" else "plain"
         try:
             c = rewrite(best_text, nxt, temperature=1.0)
-            if c and keeps_content(part, c):
+            if c and keeps_content(part, c) and missing_phrases(part, c) <= missing_phrases(part, best_text):
                 sc = quick_score(c)
                 tries.append({"style": f"{first}+{nxt}", "p": round(sc["p"], 4)})
                 if better(sc, best):
@@ -290,18 +416,21 @@ _SENT = re.compile(r"(?<=[.!?])[\"')\]]?\s+(?=[A-Z\"'(\[])")
 
 
 def split_sentences(text: str) -> list[str]:
-    """Sentences with their trailing space or line break kept, so "".join(parts) == text."""
-    out, last = [], 0
-    for m in _SENT.finditer(text):
-        out.append(text[last:m.end()]); last = m.end()
-    out.append(text[last:])
+    """Sentences with their trailing space or line break kept, so "".join(parts) == text. A line always ends a sentence:
+    a heading never joins the paragraph under it."""
+    out = []
+    for line, sep in layout(text):
+        last = 0
+        for m in _SENT.finditer(line):
+            out.append(line[last:m.end()]); last = m.end()
+        out.append(line[last:] + sep)
     return [x for x in out if x]
 
 
 def alternatives(text: str, sents: list[str], n: int = ALTS) -> list[list[str]]:
     """Rewrites for each sentence of `sents` in one LLM call. A sentence with no usable rewrite gets []."""
     listing = "\n".join(f"{k + 1}. {s.strip()}" for k, s in enumerate(sents))
-    r = chat([{"role": "system", "content": ALT_SYSTEM.format(n=n)},
+    r = chat([{"role": "system", "content": ALT_SYSTEM.format(n=n) + _phrase_rule("\n".join(sents))},
               {"role": "user", "content": f"TEXT:\n{text[:2400]}\n\nSENTENCES:\n{listing}"}],
              json_schema=ALT_SCHEMA, options={"temperature": 1.0, "num_predict": 200 + 5 * n * sum(words(s) for s in sents)}, timeout=90)
     out: list[list[str]] = [[] for _ in sents]
@@ -309,8 +438,9 @@ def alternatives(text: str, sents: list[str], n: int = ALTS) -> list[list[str]]:
         k = it.get("n") if isinstance(it, dict) else None
         if isinstance(k, int) and 1 <= k <= len(sents):
             src = sents[k - 1]
-            alts = [clean(a) for a in it.get("rewrites", []) if isinstance(a, str)]
-            out[k - 1] = [a for a in alts if a and a != src.strip() and 0.4 * words(src) <= words(a) <= 2.2 * words(src)][:n]
+            alts = [" ".join(clean(a).split()) for a in it.get("rewrites", []) if isinstance(a, str)]
+            alts = [a if _MARKER.match(src) else _MARKER.sub("", a) for a in alts]
+            out[k - 1] = [a for a in alts if a and not missing_phrases(src, a) and a != src.strip() and 0.4 * words(src) <= words(a) <= 2.2 * words(src)][:n]
     return out
 
 
@@ -433,7 +563,7 @@ def sweep_once(text: str, cur: dict | None = None, deadline: float | None = None
             push = rewrite(text, "voice", temperature=1.0); calls += 1
         except Exception:
             push = ""
-        if push and keeps_content(text, push):
+        if push and keeps_content(text, push) and not missing_phrases(text, push):
             sc = quick_score(push); passes += 1
             if better(sc, cur):
                 return {"text": push, "changed": True, "swaps": 0, "pushed": True, "after": sc, "passes": passes, "calls": calls}
@@ -477,8 +607,9 @@ def humanize(text: str) -> dict:
     """Full method for one request: best of the style rewrites, then the sentence search, part by part."""
     t0 = time.time()
     out, changed, passes, calls, stage1 = [], 0, 0, 0, []
-    todo = [p for p in parts_of(text) if words(p) >= MIN_PART_WORDS]
-    for part in parts_of(text):
+    parts = split_parts(text)
+    todo = [p for p, _ in parts if words(p) >= MIN_PART_WORDS]
+    for part, _ in parts:
         if words(part) < MIN_PART_WORDS:
             out.append(part)
             continue
@@ -492,7 +623,7 @@ def humanize(text: str) -> dict:
             if better(s["after"], best) and keeps_content(part, s["text"]):
                 best_text, best = s["text"], s["after"]
         out.append(best_text); changed += best_text != part
-    new = "\n\n".join(out)
+    new = join_parts(parts, out)
     before, after = quick_score(text), quick_score(new)
     return {"text": new, "changed": changed > 0, "parts": len(out),
             "before": {"ai_probability": round(before["p"], 4)}, "after": {"ai_probability": round(after["p"], 4)},
@@ -523,7 +654,7 @@ def claude_edit(original: str, current: str) -> dict:
               {"role": "user", "content": f"ORIGINAL:\n{original}\n\nREWRITE:\n{current}"}],
              model=EDITOR_MODEL, options={"temperature": 0.2, "num_predict": 300 + int(words(current) * 2.5)}, timeout=120)
     m, l = _TAG("text").search(r.content or ""), _TAG("lost").search(r.content or "")
-    text = clean(m.group(1)) if m else ""
+    text = (fit_layout(current, clean(m.group(1))) or "") if m else ""
     if not text or not (0.6 * words(current) <= words(text) <= 1.5 * words(current)):
         return {"text": current, "ok": False, "lost": [], "model": r.model}
     lost = [x.strip("-• ").strip() for x in (l.group(1) if l else "").splitlines()]
@@ -685,7 +816,7 @@ def repair_meaning(original: str, text: str, issues: list[dict]) -> str:
               {"role": "user", "content": f"ORIGINAL:\n{original}\n\nREWRITE:\n{text}\n\nPROBLEMS:\n" + "\n".join(probs)}],
              model=EDITOR_MODEL, options={"temperature": 0, "num_predict": 300 + int(words(text) * 2.5)}, timeout=120)
     m = _TAG("text").search(r.content or "")
-    out = clean(m.group(1)) if m else ""
+    out = (fit_layout(text, clean(m.group(1))) or "") if m else ""
     return out if out and 0.8 * words(text) <= words(out) <= 1.3 * words(text) else text
 
 
@@ -777,8 +908,9 @@ def _by_parts(text: str, fn, timeout: float | None = None, size: int = PART_WORD
     return out, todo, res, parts
 
 
-def run_step(original: str, text: str, step: str, round_no: int = 1, points: list[dict] | None = None) -> dict:
+def run_step(original: str, text: str, step: str, round_no: int = 1, points: list[dict] | None = None, keep: list[str] | None = None) -> dict:
     t0 = time.time()
+    KEEP.set(tuple(keep or ()))  # each request runs in its own copy of the context
     base = {"step": step, "round": round_no, "target": goal_p(), "judge": "open-pangram" if judge_on() else "inkcheck"}
     if step == "styles":
         out, todo, res, parts = _by_parts(text, lambda p, n: humanize_part(p, second_pass=False))

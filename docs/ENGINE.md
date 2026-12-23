@@ -235,6 +235,10 @@ curl -s -F file=@essay.docx http://127.0.0.1:8787/v1/extract
  "warnings": [], "filename": "essay.docx", "bytes": 36616, "meets_min_length": false}
 ```
 
+A Word file also returns `layout`: `lines` (headings, list items and quotes, by line of `text.split("\n")`) and `spans`
+(bold, italic, underline, strike, sub, sup, link). Items of one list are joined by one line break, other paragraphs by a
+blank line. A PDF has no formatting to return.
+
 A PDF returns `"pages": [{"index": 0, "start": 0, "end": 91}, ...]` instead of `paragraphs` (pages are joined
 with a blank line). No OCR: a scanned PDF gives `422 empty_document`.
 
@@ -663,6 +667,16 @@ The web client is `web/lib/scan/labels.ts`: every call has a 2-second timeout, a
 fire and forget, so a label error never blocks or slows a scan. Test flag: `localStorage["litmus:labels:test-break"]
 = "1"` sends every label call to a path that does not exist (scans must still work). Localhost only: a hosted
 version needs sign-in on these routes.
+
+## Layout and formatting in the humanizer (2026-12-23)
+
+The engine reads plain text; the web app keeps the look beside it (docs/BUILD.md, "Formatting"). So every rewrite must keep
+the lines of its source. `fit_layout()` in `hz_core.py` checks each rewrite (styles, sweep, review, natural): it puts merged or
+split paragraphs back on the source lines, removes list marks the model added, and rejects a rewrite that would lose or repeat
+text. `split_sentences()` never joins a heading to the paragraph under it.
+
+`POST /v1/humanizer/step` and `/natural` take `keep`: up to 60 formatted phrases of the original. The prompts ask for them word
+for word, and a sentence rewrite without its phrase is dropped. The Smaug prompt is fixed, so there `keep` only ranks versions.
 
 ## Natural rewrite (2026-12-22)
 

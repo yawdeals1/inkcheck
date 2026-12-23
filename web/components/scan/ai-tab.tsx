@@ -126,7 +126,7 @@ export function AiTab({
         <VerdictBlock result={result} />
 
         {d.class === "ai" || d.class === "mixed" ? (
-          <HumanizeButton text={ctx.text} scanId={ctx.scanId} originalScan={{ ai_probability: d.ai_probability, class: d.class }} />
+          <HumanizeButton text={ctx.text} format={ctx.format} scanId={ctx.scanId} originalScan={{ ai_probability: d.ai_probability, class: d.class }} />
         ) : null}
 
         {d.class === "mixed" ? (

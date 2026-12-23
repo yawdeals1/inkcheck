@@ -212,6 +212,7 @@ import type { DetectResult } from "@/lib/scan/types";
 
 interface ResultViewProps {
   text: string;                     // the scanned text; engine offsets index into it
+  format?: TextFormat;              // its look: headings, lists, bold, links (see "Formatting")
   result: DetectResult | null;      // JSON from POST /v1/detect (null while scanning)
   status?: "running" | "done" | "error";       // default "done"
   error?: { code: string; message: string } | null;
@@ -220,7 +221,7 @@ interface ResultViewProps {
   aiSegments?: AiSegment[];         // extra or replacement segments of the AI tab
   aiExtra?: ReactNode;              // content at the end of the AI tab
   initialTab?: string;              // "ai" | "feedback" | "plagiarism" | "hallucination" | your key
-  onRescan?: (text: string) => void;   // shows the Re-scan button
+  onRescan?: (text: string, opts?: { withAi?: boolean; format?: TextFormat }) => void;   // shows the Re-scan button
   onTextChange?: (text: string) => void;
   editable?: boolean;               // default true
   documentHeader?: ReactNode;       // above the document text
@@ -280,6 +281,16 @@ export function SavedScan({ scan }: { scan: { text: string; result: DetectResult
 
 Give `ResultView` a fixed height on desktop (for example `h-[calc(100dvh-56px)]`).
 The two panes scroll on their own.
+
+### Formatting
+
+The plain text is what the engine scans and rewrites. Its look is a separate `TextFormat` (`web/lib/rich/format.ts`): kinds of
+lines, and spans with UTF-16 offsets. It never changes a score.
+
+- `components/rich/rich-editor.tsx` is the text box (Tiptap). Line n of the document is line n of `text.split("\n")`.
+- `lib/rich/html.ts` reads a paste from Word, Google Docs, web pages or Markdown. `toHtml` and `toPlain` write a copy.
+- `lib/rich/transfer.ts` puts the look of the original on a rewrite. A phrase it cannot find is named above the text.
+- Not kept: images, colors, fonts and table borders (a table row becomes `cell | cell`). Proofread takes plain text.
 
 ### Package slots
 

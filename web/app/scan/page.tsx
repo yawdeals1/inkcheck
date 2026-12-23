@@ -58,12 +58,13 @@ export default function ScanPage() {
         <ResultView
           className="min-h-0 flex-1"
           text={scan.text}
+          format={scan.format}
           result={scan.result ?? null}
           status={scan.status}
           error={scan.error}
           // Re-scan keeps the kind of the scan; "Scan for AI" and "Try again" on the AI tab run an AI scan.
           // A re-scan asks no question and stores the parent scan id (an edit pair in the labels store).
-          onRescan={(text, o) => void startScan({ text, kind: o?.withAi ? "ai" : scan.kind, title: scan.title, parentId: scan.id })}
+          onRescan={(text, o) => void startScan({ text, format: o?.format, kind: o?.withAi ? "ai" : scan.kind, title: scan.title, parentId: scan.id })}
           scanId={scan.result ? scan.id : undefined}
           sourceAnswer={scan.answer}
           onAnswerUndone={() => clearAnswer(scan.id)}

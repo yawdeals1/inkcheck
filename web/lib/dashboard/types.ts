@@ -1,4 +1,5 @@
 // Shared types of the dashboard package (client and server).
+import type { TextFormat } from "@/lib/rich/format";
 import type { DetectResult } from "@/lib/scan/types";
 import type { PlagiarismResponse } from "@/lib/scan/source-check";
 import type { ReviewResult } from "@/lib/writing-studio/types";
@@ -57,6 +58,8 @@ export interface ScanListItem {
 
 export interface ScanRecord extends ScanListItem {
   text: string;
+  /** the look of the text; absent on scans saved before 2026-12-23 */
+  format?: TextFormat;
   result: StoredResult;
 }
 

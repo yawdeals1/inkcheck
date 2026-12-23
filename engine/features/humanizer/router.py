@@ -35,9 +35,20 @@ router = APIRouter(tags=["humanizer"])
 MAX_WORDS = 3000
 
 
+MAX_KEEP = 60
+
+
+def keep_phrases(keep: list[str] | None, original: str) -> list[str]:
+    """The formatted phrases of a request: short, on one line, and really in the original text."""
+    out = [" ".join(p.split()) for p in (keep or [])[:MAX_KEEP]]
+    return list(dict.fromkeys(p for p in out if 0 < len(p) <= 120 and '"' not in p and p in original))
+
+
 class HumanizeRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
     text: str
+    # natural: phrases with formatting (bold, a link, ...). A version that keeps them comes first.
+    keep: list[str] | None = None
 
 
 @router.get("/info")
@@ -64,7 +75,7 @@ async def natural_rewrite(req: HumanizeRequest):
     validate(req.text)
     if hz_core.words(req.text) > natural.MAX_WORDS:
         raise DetectError("text_too_long", f"Natural rewrite takes at most {natural.MAX_WORDS} words in one request.", 413, {"max_words": natural.MAX_WORDS})
-    r = await run_in_threadpool(natural.rewrite, req.text)
+    r = await run_in_threadpool(natural.rewrite, req.text, keep_phrases(req.keep, req.text))
     if not r["versions"]:
         raise DetectError("no_rewrite", "The model gave no usable rewrite of this text. Try again.", 502)
     return r
@@ -113,6 +124,8 @@ class StepRequest(BaseModel):
     round: int = 1
     # review: the checklist of the original from an earlier review of this run (the same points every round)
     points: list[dict] | None = None
+    # phrases of the original with formatting (bold, a link, ...): rewrites keep them word for word
+    keep: list[str] | None = None
 
 
 @router.post("/step")
@@ -130,4 +143,4 @@ async def step(req: StepRequest):
         raise DetectError("invalid_request", f"round must be 1 to {hz_core.MAX_ROUNDS}.", 400)
     pts = [{"point": str(p.get("point", ""))[:400], "quote": str(p.get("quote", ""))[:400]} for p in (req.points or [])[:40] if isinstance(p, dict)]
     pts = [p for p in pts if p["point"] and hz_core._found(p["quote"], req.original)] or None  # only points of this original
-    return await run_in_threadpool(hz_core.run_step, req.original, req.text, req.step, req.round, pts)
+    return await run_in_threadpool(hz_core.run_step, req.original, req.text, req.step, req.round, pts, keep_phrases(req.keep, req.original))

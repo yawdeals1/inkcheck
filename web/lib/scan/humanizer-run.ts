@@ -12,6 +12,8 @@
 // (the text of the selected version) read the same state. One run at a time.
 
 import { useSyncExternalStore } from "react";
+import type { Rich, TextFormat } from "@/lib/rich/format";
+import { keepPhrases, transferFormat } from "@/lib/rich/transfer";
 import { engineFetch, errorMessage } from "./engine";
 import { EngineError, type DocClass } from "./types";
 
@@ -35,6 +37,8 @@ export interface StepRequest {
   round: number;
   /** review: the checklist from the first review of this run, so every round checks the same points */
   points?: MeaningPoint[];
+  /** formatted phrases of the original that a rewrite keeps word for word */
+  keep?: string[];
 }
 
 export interface StepAnswer {
@@ -105,6 +109,8 @@ export interface HumanizerRun {
   /** "natural": one request that gives several versions to choose from. "rounds": the schedule above. */
   mode: "rounds" | "natural";
   original: string;
+  /** the look of the original; each version gets it (versionRich) */
+  format?: TextFormat;
   scanId?: string;
   status: RunStatus;
   /** the round of the current (or next) step, 1..MAX_ROUNDS */
@@ -152,9 +158,9 @@ export interface NaturalVersion {
   issues: string[];
 }
 
-export type NaturalFn = (text: string, signal: AbortSignal) => Promise<{ versions: NaturalVersion[]; checked: boolean }>;
+export type NaturalFn = (text: string, signal: AbortSignal, keep?: string[]) => Promise<{ versions: NaturalVersion[]; checked: boolean }>;
 
-export const engineNatural: NaturalFn = (text, signal) => engineFetch("humanizer/natural", { json: { text }, signal });
+export const engineNatural: NaturalFn = (text, signal, keep) => engineFetch("humanizer/natural", { json: { text, ...(keep?.length ? { keep } : {}) }, signal });
 
 export interface HumanizerInfo {
   natural?: boolean;
@@ -224,6 +230,7 @@ export function stepLabel(round: number, step: StepName, sweep?: number): string
  */
 export function startRun(opts: {
   original: string;
+  format?: TextFormat;
   scanId?: string;
   originalScan?: { ai_probability: number; class: DocClass };
   stepFn?: StepFn;
@@ -236,6 +243,7 @@ export function startRun(opts: {
     id: ++seq,
     mode: opts.mode ?? "rounds",
     original: opts.original,
+    format: opts.format,
     scanId: opts.scanId,
     status: "running",
     round: 1,
@@ -258,6 +266,7 @@ export function startRun(opts: {
 /** Start a natural rewrite of `original`: one request, then the versions to choose from. Any older run ends. */
 export function startNatural(opts: {
   original: string;
+  format?: TextFormat;
   scanId?: string;
   originalScan?: { ai_probability: number; class: DocClass };
   naturalFn?: NaturalFn;
@@ -274,7 +283,7 @@ async function natural(runId: number) {
   controller = ac;
   set({ inFlight: true, stepStartedAt: Date.now(), error: null });
   try {
-    const ans = await naturalFn(s.original, ac.signal);
+    const ans = await naturalFn(s.original, ac.signal, keepPhrases(s.original, s.format));
     if (state?.id !== runId || ac.signal.aborted) return;
     const made: Version[] = ans.versions.map((v, i) => ({
       text: v.text,
@@ -306,6 +315,10 @@ async function loop(runId: number) {
     controller = ac;
     const req: StepRequest = { original: s.original, text: working(s), step: s.step, round: s.round };
     if (s.step === "review" && s.points?.length) req.points = s.points;
+    if (s.step === "styles" || s.step === "sweep") {
+      const keep = keepPhrases(s.original, s.format);
+      if (keep.length) req.keep = keep;
+    }
     set({ inFlight: true, stepStartedAt: Date.now(), error: null });
     let ans: StepAnswer;
     try {
@@ -401,6 +414,12 @@ function apply(ans: StepAnswer) {
     }
   }
   set(patch);
+}
+
+/** Version `i` of the run with the look of the original. `lost`: formatted phrases that have no place in it. */
+export function versionRich(run: HumanizerRun, i: number): Rich & { lost: string[] } {
+  const text = run.versions[i].text;
+  return { text, ...transferFormat(run.original, run.format, text) };
 }
 
 /** The version with the lowest scanned AI chance (the newest one on a tie). */

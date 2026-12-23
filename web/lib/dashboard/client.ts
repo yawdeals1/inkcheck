@@ -1,4 +1,5 @@
 // Browser client for the dashboard route handlers (/api/dashboard/*).
+import type { TextFormat } from "@/lib/rich/format";
 import { handlePublikError } from "@/lib/publik/client";
 import type { Folder, Profile, ScanListItem, ScanRecord, StoredResult, FeatureKey, Summary, Usage, UsagePeriod } from "./types";
 
@@ -22,9 +23,9 @@ export const api = {
   summary: () => call<Summary>("summary"),
   listScans: async () => (await call<{ scans: ScanListItem[] }>("scans")).scans,
   getScan: async (id: string) => (await call<{ scan: ScanRecord }>(`scans/${id}`)).scan,
-  saveScan: async (input: { title: string; text: string; selected: FeatureKey[]; result: StoredResult; folder?: string | null }) =>
+  saveScan: async (input: { title: string; text: string; format?: TextFormat; selected: FeatureKey[]; result: StoredResult; folder?: string | null }) =>
     (await call<{ scan: ScanRecord }>("scans", { json: input })).scan,
-  rescanScan: async (id: string, input: { text: string; selected: FeatureKey[]; result: StoredResult }) =>
+  rescanScan: async (id: string, input: { text: string; format?: TextFormat; selected: FeatureKey[]; result: StoredResult }) =>
     (await call<{ scan: ScanRecord }>(`scans/${id}`, { method: "PUT", json: input })).scan,
   patchScan: async (id: string, patch: { title?: string; folder?: string | null }) =>
     (await call<{ scan: ScanListItem }>(`scans/${id}`, { method: "PATCH", json: patch })).scan,
