@@ -1,3 +1,5 @@
+import type { TextFormat } from "@/lib/rich/format";
+
 // Types for the Inkcheck engine JSON (docs/ENGINE.md). Shared by the scanner,
 // the result view and the package agents. Read-only for packages.
 
@@ -120,6 +122,8 @@ export interface ExtractResult {
   words: number;
   paragraphs?: { index: number; start: number; end: number }[];
   pages?: { index: number; start: number; end: number }[];
+  /** .docx: headings, list items and formatted phrases (offsets in code points) */
+  layout?: TextFormat;
   warnings: string[];
   filename: string;
   bytes: number;

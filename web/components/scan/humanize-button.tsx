@@ -15,12 +15,14 @@ import {
   useHumanizerRun,
   type HumanizerInfo,
 } from "@/lib/scan/humanizer-run";
+import type { TextFormat } from "@/lib/rich/format";
 import type { DocClass } from "@/lib/scan/types";
 import { HumanizePanel } from "./humanize-panel";
 import { NaturalPanel } from "./natural-panel";
 
 export interface HumanizeTarget {
   text: string;
+  format?: TextFormat;
   scanId?: string;
   originalScan?: { ai_probability: number; class: DocClass };
 }
@@ -29,12 +31,12 @@ export interface HumanizeTarget {
  * Start the live humanizer run of a scanned text. The button below the AI rating and the dock over the document
  * both call it, so both control the same run (one run at a time, lib/scan/humanizer-run.ts).
  */
-export function startHumanize({ text, scanId, originalScan }: HumanizeTarget) {
-  startRun({ original: text, scanId, originalScan, stepFn: mockEnabled() ? mockStep : engineStep });
+export function startHumanize({ text, format, scanId, originalScan }: HumanizeTarget) {
+  startRun({ original: text, format, scanId, originalScan, stepFn: mockEnabled() ? mockStep : engineStep });
 }
 
-function startNaturalRewrite({ text, scanId, originalScan }: HumanizeTarget) {
-  startNatural({ original: text, scanId, originalScan, naturalFn: mockEnabled() ? mockNatural : engineNatural });
+function startNaturalRewrite({ text, format, scanId, originalScan }: HumanizeTarget) {
+  startNatural({ original: text, format, scanId, originalScan, naturalFn: mockEnabled() ? mockNatural : engineNatural });
 }
 
 /**

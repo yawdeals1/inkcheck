@@ -7,6 +7,7 @@
 import { useSyncExternalStore } from "react";
 import { detect, errorMessage } from "./engine";
 import { labelPrefs, recordScan, type InputKind, type SourceAnswer } from "./labels";
+import type { TextFormat } from "@/lib/rich/format";
 import type { DetectResult } from "./types";
 import { EngineError } from "./types";
 
@@ -23,6 +24,8 @@ export interface ScanRecord {
   kind: ScanKind;
   title: string;
   text: string;
+  /** the look of the text (paragraph kinds, bold, ...); the scan itself reads only `text` */
+  format?: TextFormat;
   status: "running" | "done" | "error";
   startedAt: number;
   finishedAt?: number;
@@ -104,6 +107,7 @@ let controller: AbortController | null = null;
  */
 export async function startScan(opts: {
   text: string;
+  format?: TextFormat;
   title?: string;
   kind?: ScanKind;
   parentId?: string;
@@ -121,6 +125,7 @@ export async function startScan(opts: {
     kind,
     title: opts.title || "Untitled document",
     text: opts.text,
+    ...(opts.format ? { format: opts.format } : {}),
     status: "running",
     startedAt: Date.now(),
     ...(opts.parentId ? { parentId: opts.parentId } : {}),
@@ -195,7 +200,7 @@ export function clearAnswer(id: string) {
 export function resumeIfNeeded() {
   load();
   if (current && current.status === "running" && !controller) {
-    void startScan({ text: current.text, title: current.title, kind: current.kind });
+    void startScan({ text: current.text, format: current.format, title: current.title, kind: current.kind });
   }
 }
 

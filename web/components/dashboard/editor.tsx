@@ -12,16 +12,15 @@ import { api } from "@/lib/dashboard/client";
 import { countWords, fmtNum } from "@/lib/dashboard/format";
 import { availability, runScan, type Availability, type RunProgress } from "@/lib/dashboard/scans";
 import { MAX_TEXT_CHARS, type FeatureKey } from "@/lib/dashboard/types";
-import { extract, errorMessage } from "@/lib/scan/engine";
+import { RichEditor, type RichEditorHandle } from "@/components/rich/rich-editor";
+import { cleanFormat, toHtml, toPlain, type Rich } from "@/lib/rich/format";
+import { copyRich } from "@/lib/rich/html";
+import { extract, errorMessage, richOf } from "@/lib/scan/engine";
 import { useDashboard } from "./context";
 import { ScanPanel } from "./scan-panel";
 
 const MIN_CHARS = 250;
 const DRAFT_KEY = "litmus:dashboard-draft";
-/** Typing that pauses less than this joins the same undo step (up to BURST_MAX_MS in total). */
-const BURST_GAP_MS = 1000;
-const BURST_MAX_MS = 5000;
-const HISTORY_MAX = 100;
 
 function ToolbarBtn({ label, onClick, disabled, children }: { label: string; onClick?: () => void; disabled?: boolean; children: React.ReactNode }) {
   const btn = (
@@ -42,7 +41,8 @@ export function NewScanEditor() {
   const router = useRouter();
   const { toast } = useToast();
   const { docTitle, setDocTitle, refresh } = useDashboard();
-  const [text, setText] = useState("");
+  const [doc, setDoc] = useState<Rich>({ text: "" });
+  const { text, format } = doc;
   const [selected, setSelected] = useState<FeatureKey[]>(["ai"]);
   const [available, setAvailable] = useState<Availability | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -52,35 +52,9 @@ export function NewScanEditor() {
   const [batchLabel, setBatchLabel] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const ta = useRef<HTMLTextAreaElement>(null);
+  const ta = useRef<RichEditorHandle>(null);
   const fileIn = useRef<HTMLInputElement>(null);
-  // Own undo history: the browser undo does not follow text that React sets (file load, draft restore).
-  const [hist, setHist] = useState<{ past: string[]; future: string[] }>({ past: [], future: [] });
-  const burst = useRef({ start: 0, last: 0 });
-
-  /** Change the text and record the old text as one undo step. Typing within one burst is one step. */
-  const edit = (next: string, typing = false) => {
-    if (next === text) return;
-    const now = Date.now();
-    const b = burst.current;
-    const join = typing && now - b.last < BURST_GAP_MS && now - b.start < BURST_MAX_MS;
-    if (typing) burst.current = { start: join ? b.start : now, last: now };
-    else burst.current = { start: 0, last: 0 };
-    setHist((h) => (join ? (h.future.length ? { past: h.past, future: [] } : h) : { past: [...h.past, text].slice(-HISTORY_MAX), future: [] }));
-    setText(next);
-  };
-  const undo = () => {
-    if (!hist.past.length) return;
-    burst.current = { start: 0, last: 0 };
-    setHist({ past: hist.past.slice(0, -1), future: [text, ...hist.future] });
-    setText(hist.past[hist.past.length - 1]);
-  };
-  const redo = () => {
-    if (!hist.future.length) return;
-    burst.current = { start: 0, last: 0 };
-    setHist({ past: [...hist.past, text], future: hist.future.slice(1) });
-    setText(hist.future[0]);
-  };
+  const [hist, setHist] = useState({ canUndo: false, canRedo: false });
 
   // Restore the draft or a hand-off from sessionStorage once on mount (external store, client only).
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -89,8 +63,8 @@ export function NewScanEditor() {
     try {
       const raw = sessionStorage.getItem(DRAFT_KEY);
       if (raw) {
-        const d = JSON.parse(raw) as { text?: string; title?: string };
-        if (d.text) setText(d.text);
+        const d = JSON.parse(raw) as { text?: string; format?: unknown; title?: string };
+        if (d.text) setDoc({ text: d.text, format: cleanFormat(d.text, d.format) });
         if (d.title) setDocTitle(d.title);
         return;
       }
@@ -99,7 +73,7 @@ export function NewScanEditor() {
       if (h) {
         const o = JSON.parse(h) as { text?: string; from?: string };
         if (o.text && o.from === "dashboard-new") {
-          setText(o.text);
+          setDoc({ text: o.text });
           sessionStorage.removeItem(HANDOFF_KEY);
         }
       }
@@ -111,11 +85,11 @@ export function NewScanEditor() {
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ text, title: docTitle }));
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ text, format, title: docTitle }));
     } catch {
       /* ignore */
     }
-  }, [text, docTitle]);
+  }, [text, format, docTitle]);
 
   const chars = text.length;
   const words = countWords(text);
@@ -128,7 +102,7 @@ export function NewScanEditor() {
     try {
       if (files.length === 1) {
         const r = await extract(files[0]);
-        edit(r.text);
+        setDoc(richOf(r));
         if (!docTitle) setDocTitle(files[0].name.replace(/\.[^.]+$/, ""));
         toast({ kind: "success", message: `Loaded ${files[0].name} (${fmtNum(r.words)} words).` });
         return;
@@ -144,8 +118,9 @@ export function NewScanEditor() {
           const r = await extract(f);
           if (r.text.trim().length < MIN_CHARS) throw new Error("Fewer than 250 characters.");
           if (r.text.length > MAX_TEXT_CHARS) throw new Error(`More than ${fmtNum(MAX_TEXT_CHARS)} characters.`);
-          const result = await runScan(r.text, sel);
-          await api.saveScan({ title: f.name.replace(/\.[^.]+$/, ""), text: r.text, selected: sel, result });
+          const file = richOf(r);
+          const result = await runScan(file.text, sel);
+          await api.saveScan({ title: f.name.replace(/\.[^.]+$/, ""), ...file, selected: sel, result });
           done++;
         } catch (e) {
           failed.push(`${f.name}: ${errorMessage(e)}`);
@@ -177,7 +152,7 @@ export function NewScanEditor() {
     setProgress({});
     try {
       const result = await runScan(text, selected, (p) => setProgress((s) => ({ ...s, [p.feature]: p })));
-      const rec = await api.saveScan({ title: docTitle.trim() || "Untitled Document", text, selected, result });
+      const rec = await api.saveScan({ title: docTitle.trim() || "Untitled Document", text, format, selected, result });
       sessionStorage.removeItem(DRAFT_KEY);
       await refresh();
       router.push(`/dashboard/scans/${rec.id}`);
@@ -227,23 +202,28 @@ export function NewScanEditor() {
 
         <div className="relative min-h-0 flex-1 overflow-hidden">
           <div className="absolute inset-0 overflow-y-auto">
-            <textarea
-              ref={ta}
-              data-testid="document-editor"
-              aria-label="Document text"
-              value={text}
-              onChange={(e) => edit(e.target.value, true)}
-              onKeyDown={(e) => {
-                const k = e.key.toLowerCase();
-                if (!(e.metaKey || e.ctrlKey) || (k !== "z" && k !== "y")) return;
+            <div
+              onMouseDown={(e) => {
+                if (e.target !== e.currentTarget) return;
                 e.preventDefault();
-                if (k === "y" || e.shiftKey) redo();
-                else undo();
+                ta.current?.focus();
               }}
-              placeholder="Type here, or paste your text"
-              spellCheck
-              className="mx-auto block h-full min-h-[260px] w-full max-w-[740px] resize-none bg-transparent px-6 pb-4 pt-8 text-[14px] leading-7 text-ink outline-none placeholder:text-gray-300 lg:pt-12 xl:pt-16"
-            />
+              className="mx-auto min-h-full w-full max-w-[740px] cursor-text px-6 pb-4 pt-8 lg:pt-12 xl:pt-16"
+            >
+              <RichEditor
+                ref={ta}
+                testId="document-editor"
+                text={text}
+                format={format}
+                onChange={(v, h) => {
+                  setDoc(v);
+                  setHist(h);
+                }}
+                placeholder="Type here, or paste your text"
+                spellCheck
+                className="min-h-[260px]"
+              />
+            </div>
           </div>
         </div>
 
@@ -290,17 +270,20 @@ export function NewScanEditor() {
               label="Copy"
               disabled={!text}
               onClick={() => {
-                void navigator.clipboard?.writeText(text).then(() => toast({ kind: "success", message: "Text copied." }));
+                void copyRich(toHtml(doc), toPlain(doc)).then(
+                  () => toast({ kind: "success", message: "Text copied." }),
+                  () => toast({ kind: "error", message: "Copy failed. Your browser blocked the clipboard." }),
+                );
               }}
             >
               <Copy className="size-5" strokeWidth={1.5} />
             </ToolbarBtn>
             <span className="mx-1 hidden h-6 w-px self-center bg-gray-100 md:block" />
             <div className="hidden items-center md:flex">
-              <ToolbarBtn label="Undo" onClick={undo} disabled={!hist.past.length}>
+              <ToolbarBtn label="Undo" onClick={() => ta.current?.undo()} disabled={!hist.canUndo}>
                 <Undo2 className="size-5" strokeWidth={1.5} />
               </ToolbarBtn>
-              <ToolbarBtn label="Redo" onClick={redo} disabled={!hist.future.length}>
+              <ToolbarBtn label="Redo" onClick={() => ta.current?.redo()} disabled={!hist.canRedo}>
                 <Redo2 className="size-5" strokeWidth={1.5} />
               </ToolbarBtn>
             </div>

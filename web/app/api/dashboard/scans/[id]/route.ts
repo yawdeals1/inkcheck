@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { deleteScans, getScan, patchScan, rescanScan } from "@/lib/dashboard/server-store";
 import { withDashboardUser } from "@/lib/dashboard/guard";
+import { cleanFormat } from "@/lib/rich/format";
 import { MAX_TEXT_CHARS, type FeatureKey, type StoredResult } from "@/lib/dashboard/types";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,7 @@ export async function PUT(req: Request, ctx: Ctx) {
     const selected = (Array.isArray(b.selected) ? b.selected : ["ai"]).filter((k): k is FeatureKey => KEYS.includes(k as FeatureKey));
     const s = await rescanScan((await ctx.params).id, {
       text,
+      format: cleanFormat(text, b.format),
       words,
       credits: words * Math.max(1, selected.length),
       selected,

@@ -20,6 +20,7 @@ import {
   selectVersion,
   stopRun,
   undo,
+  versionRich,
   type HumanizerRun,
   type StepLog,
   type StepName,
@@ -158,10 +159,10 @@ export function HumanizePanel({ run }: { run: HumanizerRun }) {
   );
 
   const scanSelected = () => {
-    const text = selected.text;
+    const { text, format } = versionRich(run, run.cursor);
     const title = text.trim().split(/\s+/).slice(0, 6).join(" ");
     clearRun();
-    void startScan({ text, kind: "humanizer", title, parentId: run.scanId });
+    void startScan({ text, format, kind: "humanizer", title, parentId: run.scanId });
     router.push("/scan");
   };
 

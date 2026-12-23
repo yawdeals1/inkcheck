@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createScan, listScans } from "@/lib/dashboard/server-store";
 import { withDashboardUser } from "@/lib/dashboard/guard";
+import { cleanFormat } from "@/lib/rich/format";
 import { MAX_TEXT_CHARS, type FeatureKey, type StoredResult } from "@/lib/dashboard/types";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export async function POST(req: Request) {
     const rec = await createScan({
       title: typeof b.title === "string" ? b.title : "",
       text,
+      format: cleanFormat(text, b.format),
       words,
       credits: words * Math.max(1, selected.length),
       selected,

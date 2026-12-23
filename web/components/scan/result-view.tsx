@@ -10,6 +10,10 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { RichEditor, type RichEditorHandle } from "@/components/rich/rich-editor";
+import { toHtml, toPlain, type TextFormat } from "@/lib/rich/format";
+import { copyRich } from "@/lib/rich/html";
+import { transferFormat } from "@/lib/rich/transfer";
 import { wordCount } from "@/lib/scan/analysis";
 import type { DetectResult } from "@/lib/scan/types";
 import type { LabelSurface, SourceAnswer } from "@/lib/scan/labels";
@@ -17,8 +21,7 @@ import { useHosted } from "@/components/publik/publik-provider";
 import { clearRunFor, stepLabel, useHumanizerRun } from "@/lib/scan/humanizer-run";
 import { changedRanges, changedWordCount } from "@/lib/scan/word-diff";
 import { AiTab, sentenceMarks } from "./ai-tab";
-import { EditableHighlightedText, applySteps, diffStep, pushStep, type EditStep, type EditableTextHandle } from "./editable-text";
-import { HighlightedText } from "./highlighted-text";
+import { applySteps, diffStep, pushStep, type EditStep } from "./edit-steps";
 import { HumanizeDock } from "./humanize-button";
 import { DetectorRingIcon, FeedbackPenIcon, PlagiarismDocIcon } from "./icons";
 import { FeedbackTab, PlagiarismTab, handoffText } from "./source-tabs";
@@ -28,6 +31,8 @@ import type { AiSegment, Mark, ResultTab, ResultTabContext } from "./types";
 export interface ResultViewProps {
   /** The text that was scanned. Engine offsets index into it. */
   text: string;
+  /** The look of the text: headings, lists, bold, links (lib/rich/format.ts). */
+  format?: TextFormat;
   /** JSON from POST /v1/detect (null while scanning, or when only a source check ran). */
   result: DetectResult | null;
   /** "running" shows skeletons, "error" shows the error card. Default "done". */
@@ -45,7 +50,7 @@ export interface ResultViewProps {
    * Re-scan with the edited text. Without it the Re-scan button is hidden.
    * `opts.withAi` is set by the buttons of the AI tab ("Scan for AI", "Try again"): the scan must include the AI check.
    */
-  onRescan?: (text: string, opts?: { withAi?: boolean }) => void;
+  onRescan?: (text: string, opts?: { withAi?: boolean; format?: TextFormat }) => void;
   /** Called on every edit of the document text. */
   onTextChange?: (text: string) => void;
   /** The document pane is an editor: the user types in the scanned text and re-scans (default true). */
@@ -71,6 +76,7 @@ export interface ResultViewProps {
 }
 
 const NO_TABS: ResultTab[] = [];
+const NO_MARKS: Mark[] = [];
 
 /** Words that the humanizer changed from the previous version (document pane, during a humanizer run). */
 const DIFF_COLOR = "#DFEEFF";
@@ -95,6 +101,7 @@ const LEGENDS: Record<string, { color: string; label: string; underline?: boolea
  */
 export function ResultView({
   text,
+  format,
   result,
   status = "done",
   error,
@@ -117,6 +124,7 @@ export function ResultView({
   const { toast } = useToast();
   const [tab, setTab] = useState<string>(initialTab || "ai");
   const [current, setCurrent] = useState(text);
+  const [look, setLook] = useState(format);
   /** The edits since the scan, in order. They move the highlights with the text. */
   const [steps, setSteps] = useState<EditStep[]>([]);
   const [marks, setMarks] = useState<Mark[] | null>(null);
@@ -126,7 +134,7 @@ export function ResultView({
   const [collapsed, setCollapsed] = useState(false);
   const docRef = useRef<HTMLDivElement>(null);
   const scanWords = useMemo(() => wordCount(text), [text]);
-  const editorRef = useRef<EditableTextHandle>(null);
+  const editorRef = useRef<RichEditorHandle>(null);
   const marksRef = useRef<Mark[]>([]);
 
   // A new scan resets the editor text and the view (adjust state during render, no effect).
@@ -134,6 +142,7 @@ export function ResultView({
   if (seen.text !== text || seen.result !== result) {
     setSeen({ text, result });
     setCurrent(text);
+    setLook(format);
     setSteps([]);
     setActiveMarkId(null);
   }
@@ -142,6 +151,8 @@ export function ResultView({
   const run = useHumanizerRun();
   const hz = run && run.original === text ? run : null;
   const hzText = hz ? hz.versions[hz.cursor].text : null;
+  const hzFormat = hz?.format;
+  const hzRich = useMemo(() => (hzText === null ? null : { text: hzText, ...transferFormat(text, hzFormat, hzText) }), [text, hzFormat, hzText]);
   // Natural rewrites are alternatives, so each one is compared with the original.
   const hzPrev = hz && hz.cursor > 0 ? hz.versions[hz.mode === "natural" ? 0 : hz.cursor - 1].text : null;
   const hzRanges = useMemo(() => (hzText !== null && hzPrev !== null ? changedRanges(hzPrev, hzText) : []), [hzText, hzPrev]);
@@ -151,6 +162,8 @@ export function ResultView({
   const docText = hzText ?? current;
 
   const changed = current !== text;
+  // Bold or a list added after the scan counts too, as long as the words are the scanned ones.
+  const textLook = changed ? format : look;
   const defaultMarks = useMemo(() => (result ? sentenceMarks(result, "ai") : []), [result]);
   const shownMarks = useMemo(() => {
     const base = marks ?? defaultMarks;
@@ -188,6 +201,7 @@ export function ResultView({
   const ctx: ResultTabContext = useMemo(
     () => ({
       text,
+      format: textLook,
       currentText: current,
       result,
       setMarks,
@@ -200,7 +214,7 @@ export function ResultView({
       sourceAnswer,
       onAnswerUndone,
     }),
-    [text, current, result, focusRange, activeMarkId, scanId, labelSurface, sourceAnswer, onAnswerUndone],
+    [text, textLook, current, result, focusRange, activeMarkId, scanId, labelSurface, sourceAnswer, onAnswerUndone],
   );
 
   const segments = useMemo(() => [...PACKAGE_AI_SEGMENTS, ...(aiSegments ?? [])], [aiSegments]);
@@ -214,13 +228,13 @@ export function ResultView({
           c.result ? (
             <AiTab ctx={c} segments={segments} extra={aiExtra} />
           ) : (
-            <NoAiResult onRun={onRescan ? () => onRescan(c.currentText, { withAi: true }) : undefined} />
+            <NoAiResult onRun={onRescan ? () => onRescan(c.currentText, { withAi: true, format: look }) : undefined} />
           ),
       },
       { key: "feedback", label: "Feedback", icon: <FeedbackPenIcon />, render: (c) => <FeedbackTab ctx={c} /> },
       { key: "plagiarism", label: "Plagiarism", icon: <PlagiarismDocIcon />, render: (c) => <PlagiarismTab ctx={c} /> },
     ],
-    [segments, aiExtra, onRescan],
+    [segments, aiExtra, onRescan, look],
   );
   // Built-in tabs <- package slots (components/<key>/scan-extensions.tsx) <- `tabs` prop.
   const allTabs = useMemo(() => mergeByKey(builtIn, [...PACKAGE_TABS, ...tabs]), [builtIn, tabs]);
@@ -244,7 +258,8 @@ export function ResultView({
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(docText);
+      const doc = hzRich ?? { text: current, format: look };
+      await copyRich(toHtml(doc), toPlain(doc));
       toast({ kind: "success", message: "Text copied." });
     } catch {
       toast({ kind: "error", message: "Copy failed. Your browser blocked the clipboard." });
@@ -295,7 +310,7 @@ export function ResultView({
             <p className="text-[14px] font-semibold text-red-500">The scan did not finish</p>
             <p className="mt-1 text-[14px] leading-6 text-ink">{error?.message || "Unknown error."}</p>
             {onRescan ? (
-              <Button variant="dark" size="sm" className="mt-3" onClick={() => onRescan(current, { withAi: true })}>
+              <Button variant="dark" size="sm" className="mt-3" onClick={() => onRescan(current, { withAi: true, format: look })}>
                 Try again
               </Button>
             ) : null}
@@ -329,7 +344,7 @@ export function ResultView({
           </span>
         </div>
         {onRescan ? (
-          <Button variant="dark" size="sm" className="h-9" disabled={!changed || status === "running" || !!hz} onClick={() => onRescan(current)}>
+          <Button variant="dark" size="sm" className="h-9" disabled={!changed || status === "running" || !!hz} onClick={() => onRescan(current, { format: look })}>
             Re-scan
           </Button>
         ) : null}
@@ -346,6 +361,7 @@ export function ResultView({
           <HumanizeDock
             cls={dockClass}
             text={text}
+            format={textLook}
             scanId={scanId}
             originalScan={{ ai_probability: result.document.ai_probability, class: result.document.class }}
             onStart={onDockStart}
@@ -375,7 +391,15 @@ export function ResultView({
               </div>
             ) : null}
             {hz ? (
-              <HighlightedText key={hz.cursor} text={docText} marks={hzMarks} className="min-h-[50vh]" />
+              <>
+                {hzRich?.lost.length ? (
+                  <p className="no-print mb-4 text-[12px] leading-5 text-muted" data-testid="humanize-lost-format">
+                    Reworded, so its formatting is gone: {hzRich.lost.slice(0, 5).map((x) => `“${x.length > 60 ? `${x.slice(0, 60)}…` : x}”`).join(", ")}
+                    {hzRich.lost.length > 5 ? ` and ${hzRich.lost.length - 5} more` : ""}.
+                  </p>
+                ) : null}
+                <RichEditor key={hz.cursor} text={docText} format={hzRich?.format} marks={hzMarks} readOnly className="min-h-[50vh]" />
+              </>
             ) : null}
             {!hz && legend.length && (result || marks?.length) ? (
               <div className="no-print mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted">
@@ -394,15 +418,19 @@ export function ResultView({
                 </span>
               </div>
             ) : null}
-            {hz ? null : editable ? (
-              <EditableHighlightedText
+            {hz ? null : (
+              <RichEditor
                 ref={editorRef}
-                value={current}
-                marks={status === "running" ? [] : liveMarks}
+                text={editable ? current : text}
+                format={editable ? look : format}
+                marks={status === "running" ? NO_MARKS : editable ? liveMarks : shownMarks}
                 onChange={(v) => {
-                  setSteps((st) => pushStep(st, diffStep(current, v), text, v));
-                  setCurrent(v);
-                  onTextChange?.(v);
+                  if (v.text !== current) {
+                    setSteps((st) => pushStep(st, diffStep(current, v.text), text, v.text));
+                    setCurrent(v.text);
+                    onTextChange?.(v.text);
+                  }
+                  setLook(v.format);
                 }}
                 activeId={activeMarkId}
                 flashId={flashId}
@@ -410,21 +438,11 @@ export function ResultView({
                   setActiveMarkId(m.id ?? null);
                   if (m.id?.startsWith("s-") && tab !== "ai") setTab("ai");
                 }}
-                readOnly={status === "running"}
+                placeholder="Type here, or paste your text"
+                readOnly={!editable || status === "running"}
                 dimmed={status === "running"}
-                onSubmit={onRescan && changed && status !== "running" ? () => onRescan(current) : undefined}
-              />
-            ) : (
-              <HighlightedText
-                text={text}
-                marks={status === "running" ? [] : shownMarks}
-                activeId={activeMarkId}
-                flashId={flashId}
-                onMarkClick={(m) => {
-                  setActiveMarkId(m.id ?? null);
-                  if (m.id?.startsWith("s-") && tab !== "ai") setTab("ai");
-                }}
-                className={cn(status === "running" && "opacity-60")}
+                onSubmit={onRescan && changed && status !== "running" ? () => onRescan(current, { format: look }) : undefined}
+                className="min-h-[50vh]"
               />
             )}
           </div>
@@ -444,6 +462,7 @@ export function ResultView({
               label="Undo all edits"
               onClick={() => {
                 setCurrent(text);
+                setLook(format);
                 setSteps([]);
               }}
             >

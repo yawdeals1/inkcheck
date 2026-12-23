@@ -5,7 +5,7 @@ import { AlertCircle, Check, PenLine, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { startScan } from "@/lib/scan/store";
-import { clearRun, playRun, type HumanizerRun, type Version } from "@/lib/scan/humanizer-run";
+import { clearRun, playRun, versionRich, type HumanizerRun, type Version } from "@/lib/scan/humanizer-run";
 import { Elapsed, VersionList } from "./humanize-panel";
 
 /** What the fact check found in the selected version. "No changes found" shows only after the full check. */
@@ -44,10 +44,10 @@ export function NaturalPanel({ run }: { run: HumanizerRun }) {
   const selected = run.versions[run.cursor];
 
   const scanSelected = () => {
-    const text = selected.text;
+    const { text, format } = versionRich(run, run.cursor);
     const title = text.trim().split(/\s+/).slice(0, 6).join(" ");
     clearRun();
-    void startScan({ text, kind: "humanizer", title, parentId: run.scanId });
+    void startScan({ text, format, kind: "humanizer", title, parentId: run.scanId });
     router.push("/scan");
   };
 

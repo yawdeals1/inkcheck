@@ -9,7 +9,9 @@ import { Chip, type ChipTone } from "@/components/ui/chip";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
-import { examples as fetchExamples, errorMessage, extract } from "@/lib/scan/engine";
+import { RichEditor, type RichEditorHandle } from "@/components/rich/rich-editor";
+import type { Rich } from "@/lib/rich/format";
+import { examples as fetchExamples, errorMessage, extract, richOf } from "@/lib/scan/engine";
 import { startScan, type ScanKind } from "@/lib/scan/store";
 import type { ExampleText } from "@/lib/scan/types";
 import { wordCount } from "@/lib/scan/analysis";
@@ -64,7 +66,8 @@ export function ScannerCard({
   const router = useRouter();
   const { toast } = useToast();
   const [mode, setMode] = useState<ScanKind>(initialMode);
-  const [text, setText] = useState("");
+  const [doc, setDoc] = useState<Rich>({ text: "" });
+  const { text, format } = doc;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [file, setFile] = useState<string | null>(null);
@@ -73,7 +76,8 @@ export function ScannerCard({
   const [privacy, setPrivacy] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const areaRef = useRef<HTMLTextAreaElement>(null);
+  const areaRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<RichEditorHandle>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const uploadAbort = useRef<AbortController | null>(null);
   // "Who wrote this text?" is asked on /scan after the result (who-wrote-dialog.tsx), not on this card.
@@ -95,7 +99,7 @@ export function ScannerCard({
   const chips: ChipDef[] = aiChips;
 
   const loadExample = (c: ChipDef) => {
-    setText(c.text);
+    setDoc({ text: c.text });
     setError(null);
     setInputKind("example");
     requestAnimationFrame(() => {
@@ -114,7 +118,7 @@ export function ScannerCard({
       setError(null);
       try {
         const r = await extract(f, ctrl.signal);
-        setText(r.text);
+        setDoc(richOf(r));
         setInputKind("upload");
         if (r.warnings?.length) toast({ kind: "info", message: r.warnings.join(" ") });
         if (!r.meets_min_length) setError(`Please enter at least ${MIN_CHARS} characters to scan.`);
@@ -156,6 +160,7 @@ export function ScannerCard({
     }, 1500);
     const rec = await startScan({
       text,
+      format,
       kind: mode,
       title: firstWords(text),
       inputKind,
@@ -211,31 +216,36 @@ export function ScannerCard({
 
         <div className="flex flex-col pt-4 sm:pt-6">
           <div className="relative">
-            <label htmlFor="scanner-text" className="sr-only">
-              Text to scan
-            </label>
-            <textarea
-              id="scanner-text"
+            {/* A click in the empty space of the box puts the caret in the text. */}
+            <div
               ref={areaRef}
-              value={text}
-              readOnly={busy}
               aria-busy={busy || undefined}
-              onChange={(e) => {
-                setText(e.target.value);
-                // A validation message belongs to the last Scan press; editing the text clears it.
-                if (error) setError(null);
-                if (!e.target.value) setInputKind("paste");
+              onMouseDown={(e) => {
+                if (e.target !== e.currentTarget || busy) return;
+                e.preventDefault();
+                editorRef.current?.focus();
               }}
-              onPaste={(e) => {
-                const el = e.currentTarget;
-                if (el.selectionStart === 0 && el.selectionEnd === el.value.length) setInputKind("paste");
-              }}
-              spellCheck={false}
-              className={cn(
-                "block h-[150px] w-full resize-none bg-transparent px-6 pt-2 text-[14px] leading-7 text-ink outline-none transition-opacity sm:h-[239px] sm:px-8",
-                busy && "opacity-60",
-              )}
-            />
+              className={cn("h-[150px] w-full cursor-text overflow-y-auto px-6 pt-2 transition-opacity sm:h-[239px] sm:px-8", busy && "opacity-60")}
+            >
+              <RichEditor
+                ref={editorRef}
+                id="scanner-text"
+                ariaLabel="Text to scan"
+                text={text}
+                format={format}
+                readOnly={busy}
+                onChange={(v) => {
+                  setDoc(v);
+                  // A validation message belongs to the last Scan press; editing the text clears it.
+                  if (error) setError(null);
+                  if (!v.text) setInputKind("paste");
+                }}
+                onPaste={(all) => {
+                  if (all) setInputKind("paste");
+                }}
+                className="min-h-full"
+              />
+            </div>
             {!text && !file ? (
               <div className="pointer-events-none absolute left-6 right-6 top-2 flex flex-wrap items-center gap-x-1.5 gap-y-2 sm:left-8 sm:right-8">
                 <span className="text-[14px] leading-7 text-placeholder">Paste your text or</span>

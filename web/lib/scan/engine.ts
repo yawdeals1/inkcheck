@@ -1,6 +1,8 @@
 // Browser-side client for the Inkcheck engine. Every call goes through the
 // Next.js proxy at /api/engine/<path> (never to the engine port directly).
 
+import { cleanFormat, plainToRich, type Rich } from "@/lib/rich/format";
+import { toUtf16Ranges } from "./offsets";
 import { handlePublikError, isHostedClient, requireSignIn, SIGN_IN_MESSAGE } from "@/lib/publik/client";
 import {
   EngineError,
@@ -78,6 +80,12 @@ export function extract(file: File, signal?: AbortSignal): Promise<ExtractResult
   const fd = new FormData();
   fd.append("file", file, file.name);
   return engineFetch<ExtractResult>("extract", { method: "POST", body: fd, signal });
+}
+
+/** The text of an extracted file with its look: a Word file sends it, Markdown marks in a text file become formatting. */
+export function richOf(r: ExtractResult): Rich {
+  if (r.layout) return { text: r.text, format: cleanFormat(r.text, { lines: r.layout.lines, spans: toUtf16Ranges(r.text, r.layout.spans) }) };
+  return r.format === "pdf" || r.format === "docx" ? { text: r.text } : plainToRich(r.text);
 }
 
 export async function examples(): Promise<ExampleText[]> {

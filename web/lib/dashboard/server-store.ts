@@ -2,6 +2,7 @@
 // (user_id primary key, data jsonb), read and written through the Studio API. A Cloudflare Worker has no file system.
 // Writes are serialized per isolate (no lost updates from one browser's bursts).
 // Each exported function reads the person from dashboardScope when it is called (in the route's scope).
+import type { TextFormat } from "@/lib/rich/format";
 import { studioGet, studioUpsert } from "@/lib/auth/studio";
 import { dashboardScope } from "./scope";
 import {
@@ -86,8 +87,9 @@ export function summarize(result: StoredResult): ScanSummary {
 }
 
 function toItem(s: ScanRecord): ScanListItem {
-  const { text: _text, result: _result, ...item } = s;
+  const { text: _text, format: _format, result: _result, ...item } = s;
   void _text;
+  void _format;
   void _result;
   return item;
 }
@@ -99,6 +101,7 @@ export const getScan = (id: string) => serial(async (dir) => (await read(dir)).s
 export interface NewScan {
   title: string;
   text: string;
+  format?: TextFormat;
   words: number;
   credits: number;
   selected: FeatureKey[];
@@ -120,6 +123,7 @@ export const createScan = (input: NewScan) =>
       selected: input.selected,
       summary: summarize(input.result),
       text: input.text,
+      format: input.format,
       result: input.result,
     };
     db.scans.unshift(rec);
@@ -139,12 +143,13 @@ export const patchScan = (id: string, patch: { title?: string; folder?: string |
   });
 
 /** Re-scan of an edited document: the same record gets the new text and result. The credits of the new scan are added. */
-export const rescanScan = (id: string, input: { text: string; words: number; credits: number; selected: FeatureKey[]; result: StoredResult }) =>
+export const rescanScan = (id: string, input: { text: string; format?: TextFormat; words: number; credits: number; selected: FeatureKey[]; result: StoredResult }) =>
   serial(async (dir) => {
     const db = await read(dir);
     const s = db.scans.find((x) => x.id === id);
     if (!s) return null;
     s.text = input.text;
+    s.format = input.format;
     s.words = input.words;
     s.credits += input.credits;
     s.selected = input.selected;
